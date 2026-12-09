@@ -50,12 +50,14 @@ async function openLocal(dir) {
 /** Postgres de verdade (Supabase). A conexão vem de DATABASE_URL. */
 async function openRemote(url, { migrate = false } = {}) {
   const { default: pg } = await import('pg');
-  const ca = process.env.DATABASE_CA ? await readFile(process.env.DATABASE_CA, 'utf8') : null;
+  // A conexão sempre confere o certificado do servidor. Usa o certificado do Supabase embutido (ou DATABASE_CA, se outro banco).
+  const ca = process.env.DATABASE_CA
+    ? await readFile(process.env.DATABASE_CA, 'utf8')
+    : (await import('./certs/supabase-ca.js')).default;
   const pool = new pg.Pool({
     connectionString: url,
     max: Number(process.env.DATABASE_POOL) || (process.env.VERCEL ? 2 : 5),
-    // Com o certificado da Supabase (DATABASE_CA) a conexão é verificada. Sem ele, só criptografa.
-    ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
+    ssl: { ca, rejectUnauthorized: true },
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,
   });
