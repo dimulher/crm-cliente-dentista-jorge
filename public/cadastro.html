@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0938">
+  <title>Quero indicar | CoMVida</title>
+  <link rel="icon" href="/img/favicon.png">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/mobile.css">
+</head>
+<body class="glassy portrait">
+  <main class="auth">
+    <div>
+      <div class="card glass">
+        <img class="logo" src="/img/logo.png" alt="CoMVida Odontologia">
+        <h1>Quero indicar</h1>
+        <p class="sub">A equipe confere seu cadastro e libera o seu link.</p>
+        <form id="signup">
+          <label class="field">Nome completo<input name="name" autocomplete="name" required minlength="3"></label>
+          <label class="field">Telefone com DDD<input type="tel" name="phone" autocomplete="tel" inputmode="tel" required></label>
+          <label class="field">E-mail<input type="email" name="email" autocomplete="email" required></label>
+          <label class="field">Crie uma senha (8 caracteres ou mais)<input type="password" name="password" autocomplete="new-password" required minlength="8"></label>
+          <label class="check"><input type="checkbox" name="consent" required><span>Aceito os <a href="/termos" target="_blank">termos do programa</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</span></label>
+          <p class="msg" role="alert"></p>
+          <button class="btn block" type="submit">Enviar cadastro</button>
+        </form>
+        <p class="foot">Já tem conta? <a href="/entrar">Entrar</a></p>
+      </div>
+      <a class="back" href="/">Voltar ao site</a>
+    </div>
+  </main>
+  <script type="module" src="/js/cadastro.js"></script>
+</body>
+</html>

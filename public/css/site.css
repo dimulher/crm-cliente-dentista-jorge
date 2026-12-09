@@ -1,0 +1,100 @@
+.wrap { width: min(1180px, 100% - 40px); margin-inline: auto; }
+
+.top { position: sticky; top: 0; z-index: 20; background: rgba(246, 242, 236, 0.74); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); border-bottom: 1px solid var(--line); }
+.top .wrap { display: flex; align-items: center; gap: 28px; min-height: 76px; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-right: auto; }
+.brand img { width: 40px; height: 40px; }
+.brand span { font: 500 23px/1 var(--serif); letter-spacing: 0.04em; }
+.top nav { display: flex; gap: 26px; font-size: 14.5px; }
+.top nav a { text-decoration: none; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) { .top nav a:hover { color: var(--navy); } }
+
+.hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 56px; align-items: center; padding: 64px 0 96px; }
+.place { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+.hero h1 { font-size: clamp(44px, 6vw, 82px); color: var(--navy); }
+.hero h1 em { font-weight: 400; color: var(--red); }
+.hero .lead { font-size: 18px; font-weight: 300; color: var(--muted); max-width: 46ch; margin: 26px 0 34px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.facts { display: flex; flex-wrap: wrap; gap: 36px; margin-top: 52px; padding-top: 26px; border-top: 1px solid var(--line); }
+.facts b { display: block; font: 500 34px/1 var(--serif); color: var(--navy); }
+.facts span { font-size: 13.5px; color: var(--muted); }
+
+.hero figure { margin: 0; position: relative; }
+.hero figure { width: 100%; max-width: min(500px, calc((100vh - 160px) * 0.8)); max-width: min(500px, calc((100svh - 160px) * 0.8)); justify-self: end; }
+.hero figure > img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 90px 10px 10px 10px; }
+.glass-note {
+  position: absolute; left: -36px; bottom: 34px; width: 270px; padding: 20px 22px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.58); border: 1px solid rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(24px) saturate(1.7); -webkit-backdrop-filter: blur(24px) saturate(1.7);
+  box-shadow: 0 24px 60px -24px rgba(11, 9, 56, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+.glass-note p { font-size: 13px; color: var(--ink); margin-bottom: 10px; }
+.glass-note ul { list-style: none; margin: 0; padding: 0; }
+.glass-note li { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-top: 1px solid rgba(25, 23, 48, 0.12); font-size: 13.5px; }
+.glass-note li b { font: 600 26px/1 var(--serif); color: var(--navy); }
+
+section.band { padding: 104px 0; }
+.band.white { background: var(--white); }
+.band.dark { background: var(--navy-deep); color: var(--paper); }
+.band h2 { font-size: clamp(36px, 4.4vw, 58px); color: var(--navy); max-width: 18ch; }
+.band.dark h2 { color: var(--paper); }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 56px; border-top: 1px solid var(--line); }
+.steps article { padding: 34px 32px 0 0; }
+.steps article + article { padding-left: 32px; border-left: 1px solid var(--line); }
+.steps .n { font: italic 400 54px/1 var(--serif); color: var(--red); }
+.steps h3 { font-size: 29px; margin: 18px 0 10px; }
+.steps p { color: var(--muted); font-weight: 300; }
+
+.benefit { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; }
+.benefit img { width: 100%; border-radius: 10px; }
+.benefit p.lead { color: rgba(246, 242, 236, 0.75); font-weight: 300; margin-top: 20px; max-width: 48ch; }
+.ladder { list-style: none; padding: 0; margin: 38px 0 0; }
+.ladder li { display: grid; grid-template-columns: 130px 1fr; align-items: baseline; padding: 18px 0; border-top: 1px solid rgba(246, 242, 236, 0.18); }
+.ladder b { font: 500 52px/1 var(--serif); color: var(--gold); }
+.fine { margin-top: 22px; font-size: 13px; color: rgba(246, 242, 236, 0.6); }
+
+.clinic { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 64px; align-items: start; }
+.clinic img { width: 100%; border-radius: 10px; }
+.clinic blockquote { margin: 28px 0 0; font: italic 400 27px/1.4 var(--serif); color: var(--ink); }
+.clinic .who { margin-top: 10px; font-size: 13.5px; color: var(--muted); }
+.treatments { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 36px; }
+.treatments li { padding: 13px 0; border-top: 1px solid var(--line); }
+.wide { margin-top: 56px; }
+.wide img { width: 100%; height: 420px; object-fit: cover; border-radius: 10px; }
+
+.where { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+.where dl { margin: 0; }
+.where dl div { display: grid; grid-template-columns: 120px 1fr; gap: 16px; padding: 18px 0; border-top: 1px solid var(--line); }
+.where dt { color: var(--muted); font-size: 14px; }
+.where dd { margin: 0; }
+
+footer { padding: 40px 0; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; }
+footer a { margin-right: 18px; }
+
+.rise { animation: rise 0.9s var(--ease) both; }
+.rise.d1 { animation-delay: 0.12s; }
+.rise.d2 { animation-delay: 0.24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+
+.doc { width: min(720px, 100% - 40px); margin: 0 auto; padding: 56px 0 96px; }
+.doc h1 { font-size: 48px; color: var(--navy); }
+.doc h2 { font-size: 28px; margin: 36px 0 8px; }
+.doc p { margin-top: 12px; }
+
+@media (max-width: 900px) {
+  .top nav { display: none; }
+  .top .wrap { gap: 10px; min-height: 66px; }
+  .brand span { font-size: 19px; }
+  .hero, .benefit, .clinic, .where { grid-template-columns: 1fr; gap: 40px; }
+  .hero { padding: 40px 0 64px; }
+  .hero figure { max-width: 100%; justify-self: stretch; }
+  .glass-note { left: 12px; bottom: 12px; width: min(270px, calc(100% - 24px)); }
+  section.band { padding: 64px 0; }
+  .steps { grid-template-columns: 1fr; }
+  .steps article, .steps article + article { padding: 28px 0; border-left: 0; }
+  .steps article + article { border-top: 1px solid var(--line); }
+  .treatments { grid-template-columns: 1fr; }
+  .wide img { height: 260px; }
+}

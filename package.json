@@ -1,0 +1,17 @@
+{
+  "name": "indicacao-comvida",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test",
+    "migrar": "node server/migrar.js",
+    "criar-dono": "node server/criar-dono.js"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "lucide-static": "^1.89.0",
+    "pg": "^8.23.1"
+  }
+}

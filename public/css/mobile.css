@@ -1,0 +1,104 @@
+/* Camada de celular. Carregada por último em todas as páginas. */
+
+/* Toque */
+html { -webkit-tap-highlight-color: transparent; }
+a, button, select, label.check { touch-action: manipulation; }
+button, .btn, .navbtn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.navbtn:active, .switch button:active, .filters button:active, .segmented button:active { transform: scale(0.97); }
+input[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; }
+input[type='date']::-webkit-date-and-time-value { text-align: left; }
+.touch-only { display: none; }
+
+@media (pointer: coarse) {
+  .touch-only { display: inline; }
+  .mouse-only { display: none; }
+}
+
+/* Alvos de toque com pelo menos 44px */
+@media (max-width: 860px), (pointer: coarse) {
+  .btn.small, .ticket select, .item select.move, .col header .btn, .switch button, .filters button, .segmented button { min-height: 44px; }
+  .col header .btn { min-width: 44px; }
+  .ticket select, .item select.move { font-size: 16px; }
+  .drawer .close { min-width: 44px; }
+  .back, footer a { display: inline-block; padding: 11px 0; }
+  .back { display: block; margin-top: 8px; }
+  label.check input { width: 22px; height: 22px; margin-top: 1px; }
+}
+
+@media (max-width: 860px) {
+  /* Notch e barra de gestos */
+  .shell {
+    padding: calc(12px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px))
+      calc(100px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  }
+  .side { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .top { padding-top: env(safe-area-inset-top, 0px); }
+  .auth { padding: calc(24px + env(safe-area-inset-top, 0px)) 14px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: max-content; }
+
+  /* Com o teclado aberto, a barra de abas sai da frente. */
+  body:has(input:not([type='checkbox']):focus, textarea:focus) .side { display: none; }
+
+  /* Desfoque só na barra e na gaveta, para rolar liso em celular mais simples. */
+  .main .glass { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(248, 246, 242, 0.93); }
+
+  .main { gap: 12px; }
+  .panel { padding: 16px; }
+  .head { gap: 10px; }
+  .head h1 { font-size: 32px; overflow-wrap: anywhere; min-width: 0; }
+  .sheet-head h1 { width: 100%; }
+  .sheet-head .btn { flex: 1 1 130px; }
+  .sheet-head select { flex: 1 1 100%; min-width: 0 !important; }
+
+  .stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stats > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  .stat { padding: 14px; }
+  .stat b { font-size: 36px; }
+  .stat span { display: block; line-height: 1.3; margin-top: 4px; }
+
+  .period { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 14px; }
+  .period .field { max-width: none; min-width: 0; }
+  .period .field:first-child, .period .btn { grid-column: 1 / -1; }
+  .period input { padding: 10px 8px; }
+
+  .switch { justify-self: stretch; }
+  .switch button { flex: 1; padding: 0 8px; }
+  .filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters > :first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+
+  .item { gap: 10px; }
+  .item .who { flex: 1 1 100%; min-width: 0; }
+  .item .nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 12px 8px; width: 100%; }
+  .item .num { min-width: 0; }
+  .item > [data-action='sheet'] { width: 100%; }
+  .item.lead > .tag { display: none; }
+  .item.lead select.move { flex: 1 1 0; min-width: 0; }
+  .item .acts > .btn { flex: 1 1 130px; }
+  .linkbox input { flex-basis: 100%; }
+  .linkbox .btn { flex: 1 1 130px; }
+  .inline .field { flex: 1 1 110px; min-width: 0; }
+
+  /* Kanban da equipe: uma coluna por vez, passando o dedo. */
+  .board { grid-auto-columns: 86%; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .col { min-height: 220px; }
+  /* Quadro do indicador (só leitura): colunas empilhadas. */
+  .board.stacked { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .board.stacked .col { min-height: 0; }
+
+  /* Detalhes sobem como folha. */
+  body:has(.drawer) { overflow: hidden; }
+  .drawer {
+    top: calc(40px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    width: auto; padding: 20px 18px; overscroll-behavior: contain; animation-name: sheet-up;
+  }
+  .drawer h2 { padding-right: 52px; overflow-wrap: anywhere; }
+
+  .glass-note { backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); background: rgba(255, 255, 255, 0.74); }
+}
+
+@media (max-width: 380px) {
+  .navbtn { font-size: 10px; }
+  .actions .btn { flex: 1 1 100%; }
+}
+
+@keyframes sheet-up { from { opacity: 0; transform: translateY(32px); } }
