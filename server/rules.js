@@ -3,6 +3,8 @@
 export function phoneDigits(value) {
   let digits = String(value || '').replace(/\D/g, '');
   if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
+  // Celular escrito sem o nono dígito (DDD + 6 a 9 + 7 dígitos) vira a forma atual, para não contar a mesma pessoa duas vezes.
+  if (digits.length === 10 && /^[6-9]/.test(digits.slice(2))) digits = `${digits.slice(0, 2)}9${digits.slice(2)}`;
   return digits;
 }
 

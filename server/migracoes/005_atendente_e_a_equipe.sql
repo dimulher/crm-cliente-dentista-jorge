@@ -10,8 +10,13 @@ begin
     update referrals r set attended_user = u.id
       from attendants a join users u on lower(btrim(u.name)) = lower(btrim(a.name)) and u.role in ('dono','equipe')
      where r.attended_by = a.id and r.attended_user is null;
-    alter table referrals drop column if exists attended_by;
-    drop table attendants;
+    -- Só remove a estrutura antiga se nenhuma atribuição ficou sem par; senão mantém para conferência.
+    if not exists (select 1 from referrals where attended_by is not null and attended_user is null) then
+      alter table referrals drop column if exists attended_by;
+      drop table attendants;
+    else
+      raise notice 'Há atribuições antigas sem correspondência de nome: tabela attendants mantida.';
+    end if;
   end if;
 end
 $$;

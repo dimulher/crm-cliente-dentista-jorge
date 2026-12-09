@@ -450,7 +450,7 @@ export function createApp(db, { secureCookie = false } = {}) {
       await db.tx(async (t) => {
         const { one } = readers(t);
         const current = await one(
-          `select r.id, (select name from users where id = r.attended_user) as attendant
+          `select r.id, r.attended_user as "attendantId", (select name from users where id = r.attended_user) as attendant
            from referrals r where r.id = $1 for update of r`,
           [Number(params.id) || 0],
         );
@@ -459,7 +459,7 @@ export function createApp(db, { secureCookie = false } = {}) {
           ? await one("select id, name from users where id = $1 and role in ('dono','equipe') and status = 'aprovado'", [attendantId])
           : null;
         need(!attendantId || next, 'Essa pessoa não está disponível para atendimento.', 404);
-        if ((next?.name || null) === current.attendant) return;
+        if ((next?.id ?? null) === (current.attendantId ?? null)) return;
         await t.query('update referrals set attended_user = $1, attended_at = $2 where id = $3', [
           next?.id ?? null,
           next ? new Date() : null,
@@ -488,8 +488,10 @@ export function createApp(db, { secureCookie = false } = {}) {
             (t) => Number.isInteger(t.closed) && t.closed > 0 && t.closed <= 100 &&
               Number.isInteger(t.percent) && t.percent > 0 && t.percent <= 100,
           ) &&
-          new Set(list.map((t) => t.closed)).size === list.length,
-        'Confira as faixas de desconto.',
+          new Set(list.map((t) => t.closed)).size === list.length &&
+          // Mais fechamentos precisam dar mais desconto, senão a escada promete menos do que já foi ganho.
+          [...list].sort((a, b) => a.closed - b.closed).every((t, i, all) => i === 0 || t.percent > all[i - 1].percent),
+        'Confira as faixas de desconto: mais indicações precisam dar mais desconto.',
       );
       await db.tx(async (t) => {
         await t.query('delete from tiers');

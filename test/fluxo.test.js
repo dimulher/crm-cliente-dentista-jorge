@@ -49,6 +49,8 @@ test('regras de desconto acumulam e travam em 100', () => {
   assert.equal(reward(2, tiers, [50]).available, 0);
   assert.equal(reward(0, tiers, [20]).inconsistent, true);
   assert.equal(phoneDigits('+55 (21) 97818-1881'), '21978181881');
+  assert.equal(phoneDigits('21 7818-1881'), '21978181881', 'sem o nono dígito vira o mesmo número');
+  assert.equal(phoneDigits('(21) 3546-5318'), '2135465318', 'fixo não muda');
 });
 
 test('fluxo completo: cadastro, aprovação, indicação, fechamento e permissões', async () => {
@@ -331,4 +333,24 @@ test('pontuação: escada 20/50/100 por indicador, volta ao reabrir, baixa e tot
   assert.equal(after.percent, 50);
   assert.equal(after.available, 0);
   assert.equal(after.inconsistent, true);
+});
+
+test('faixas de prêmio precisam crescer e troca entre atendentes de mesmo nome é registrada', async () => {
+  const owner = client();
+  await owner('/api/login', { email: 'dona@teste.local', password: ownerPassword, area: 'equipe' });
+  const bad = await owner('/api/crm/settings', { benefit: 'limpeza', tiers: [{ closed: 1, percent: 50 }, { closed: 2, percent: 20 }] });
+  assert.equal(bad.status, 400);
+  const good = await owner('/api/crm/settings', { benefit: 'limpeza com Airflow', tiers: [{ closed: 1, percent: 20 }, { closed: 2, percent: 50 }, { closed: 3, percent: 100 }] });
+  assert.equal(good.status, 200);
+
+  for (const [email, phone] of [['igual1@teste.local', '(21) 93000-0011'], ['igual2@teste.local', '(21) 93000-0012']]) {
+    assert.equal((await owner('/api/crm/team', { name: 'Pessoa Igual', email, phone, password: 'senha-igual-1' })).status, 200);
+  }
+  const crm = (await owner('/api/crm')).data;
+  const [one, two] = crm.attendants.filter((a) => a.name === 'Pessoa Igual');
+  const card = crm.referrals[0];
+  await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: one.id });
+  await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: two.id });
+  const after = (await owner('/api/crm')).data.referrals.find((r) => r.id === card.id);
+  assert.equal(after.attendedBy, two.id);
 });
