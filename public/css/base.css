@@ -1,3 +1,9 @@
+@font-face { font-family: 'Domaine'; src: url('/fonts/domaine-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Domaine'; src: url('/fonts/domaine-medium.woff2') format('woff2'); font-weight: 500 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Proxima'; src: url('/fonts/proxima-light.woff2') format('woff2'); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Proxima'; src: url('/fonts/proxima-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Proxima'; src: url('/fonts/proxima-medium.woff2') format('woff2'); font-weight: 500 700; font-style: normal; font-display: swap; }
+
 :root {
   --navy: #14105f;
   --navy-deep: #0b0938;
@@ -9,8 +15,8 @@
   --muted: #5f5b73;
   --line: rgba(25, 23, 48, 0.13);
   --radius: 6px;
-  --serif: 'Cormorant Garamond', 'Times New Roman', serif;
-  --sans: 'Jost', 'Segoe UI', sans-serif;
+  --serif: 'Domaine', 'Times New Roman', serif;
+  --sans: 'Proxima', 'Segoe UI', sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 

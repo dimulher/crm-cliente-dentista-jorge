@@ -7,9 +7,8 @@
   <title>CoMVida Odontologia | Programa de indicação em Copacabana</title>
   <meta name="description" content="CoMVida Odontologia Especializada, em Copacabana. Indique quem você gosta e ganhe desconto na sua limpeza com Airflow.">
   <link rel="icon" href="/img/favicon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Jost:wght@300;400;500;600&display=swap">
+  <link rel="preload" href="/fonts/domaine-medium.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/proxima-regular.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/js/flag.js"></script>
   <link rel="preload" as="image" href="/img/hero.webp" media="(min-width: 901px)">
   <link rel="stylesheet" href="/css/base.css">
@@ -33,25 +32,25 @@
 
   <main>
     <section class="hero">
-      <picture class="hero-bg">
-        <source media="(min-width: 901px)" srcset="/img/hero.webp">
-        <img src="/img/hero-m.webp" alt="Recepção da CoMVida Odontologia, com a orla de Copacabana ao fundo" width="900" height="506" fetchpriority="high">
-      </picture>
-      <div class="wrap hero-grid">
-        <div class="hero-copy">
-          <p class="place rise">CoMVida Odontologia Especializada, Copacabana</p>
-          <h1 class="rise d1">Quem cuida do sorriso aqui, <em>indica quem ama.</em></h1>
-          <p class="lead rise d2">Cada pessoa que você indica e que fecha o tratamento aumenta o desconto na sua <span data-benefit>limpeza com Airflow</span>. Você acompanha tudo pela sua conta.</p>
-          <div class="actions rise d3">
-            <a class="btn big" href="/cadastro">Quero indicar</a>
-            <a class="btn ghost big" href="/entrar">Já tenho conta</a>
-          </div>
+      <div class="hero-copy">
+        <p class="place rise">CoMVida Odontologia Especializada, Copacabana</p>
+        <h1 class="rise d1">Quem cuida do sorriso aqui, <em>indica quem ama.</em></h1>
+        <p class="lead rise d2">Cada pessoa que você indica e que fecha o tratamento aumenta o desconto na sua <span data-benefit>limpeza com Airflow</span>. Você acompanha tudo pela sua conta.</p>
+        <div class="actions rise d3">
+          <a class="btn big" href="/cadastro">Quero indicar</a>
+          <a class="btn ghost big" href="/entrar">Já tenho conta</a>
         </div>
-        <aside class="glass-note rise d3" data-tiers-box hidden aria-label="Escada de desconto">
+      </div>
+      <figure class="hero-media">
+        <picture>
+          <source media="(min-width: 901px)" srcset="/img/hero.webp">
+          <img src="/img/hero-m.webp" alt="Recepção de uma clínica odontológica com a orla de Copacabana ao fundo" width="900" height="506" fetchpriority="high">
+        </picture>
+        <aside class="glass-note" data-tiers-box hidden aria-label="Escada de desconto">
           <p>Desconto na sua <span data-benefit>limpeza com Airflow</span></p>
           <ul data-tiers-short></ul>
         </aside>
-      </div>
+      </figure>
     </section>
 
     <section class="facts-strip" aria-label="A clínica em números">
@@ -89,9 +88,9 @@
 
     <section class="band dark" id="beneficio">
       <div class="wrap benefit">
-        <div class="reveal">
+        <figure class="reveal">
           <img src="/img/airflow.webp" alt="Equipamento Airflow Prophylaxis Master usado na clínica" width="1000" height="779" loading="lazy">
-        </div>
+        </figure>
         <div>
           <p class="eyebrow reveal">Seu benefício</p>
           <h2 class="reveal">Uma nova experiência de higienização.</h2>
@@ -105,14 +104,14 @@
     <section class="band" id="clinica">
       <div class="wrap">
         <div class="clinic">
-          <div class="reveal">
+          <figure class="reveal">
             <img src="/img/michelly.webp" alt="Dra. Michelly Velasco" width="900" height="1152" loading="lazy">
-          </div>
+            <figcaption>Dra. Michelly Velasco</figcaption>
+          </figure>
           <div>
             <p class="eyebrow reveal">A clínica</p>
             <h2 class="reveal">Nossa missão é cuidar do seu sorriso.</h2>
             <blockquote class="reveal">A humanização no cuidado odontológico não se limita à técnica: está ligada ao modo como nos relacionamos com nossos pacientes.</blockquote>
-            <p class="who reveal">CoMVida Odontologia, com a Dra. Michelly Velasco</p>
             <ul class="treatments">
               <li class="reveal">Clareamento dental</li>
               <li class="reveal">Estética facial e dental</li>
@@ -125,7 +124,7 @@
             </ul>
           </div>
         </div>
-        <div class="wide reveal"><img src="/img/consultorio.webp" alt="Atendimento no consultório da CoMVida" width="1280" height="866" loading="lazy"></div>
+        <div class="wide reveal"><picture><source media="(min-width: 901px)" srcset="/img/sala.webp"><img src="/img/sala-m.webp" alt="Sala de atendimento com cadeira clara e armários azul marinho" width="900" height="506" loading="lazy"></picture></div>
       </div>
     </section>
 
@@ -147,7 +146,7 @@
 
     <section class="cta-band">
       <div class="wrap">
-        <h2 class="reveal">Indique hoje e acompanhe cada passo.</h2>
+        <h2 class="reveal">Indique hoje e <em>acompanhe cada passo.</em></h2>
         <div class="actions reveal">
           <a class="btn gold big" href="/cadastro">Quero indicar</a>
         </div>
