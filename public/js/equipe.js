@@ -1,5 +1,5 @@
 import { $, $$, api, esc, icon, copy, date, logout, referralLink, whatsapp, toast, onSubmit } from './common.js';
-import { overview, sheet, plain, day, presetRange, approvedMessage } from './indicadores.js';
+import { overview, sheet, attendance, plain, day, presetRange, approvedMessage } from './indicadores.js';
 
 const view = $('#view');
 const drawer = $('#drawer');
@@ -7,7 +7,7 @@ let data;
 let last = '';
 const [hashTab, hashId] = location.hash.slice(1).split('/');
 let tab = hashTab || 'visao';
-const people = { selected: Number(hashId) || 0, mode: 'pessoas', query: '', filter: '', period: { preset: 'tudo', from: '', to: '' } };
+const people = { selected: Number(hashId) || 0, mode: 'pessoas', query: '', filter: '', att: '', period: { preset: 'tudo', from: '', to: '' } };
 let dragging = null;
 let notice = '';
 
@@ -16,6 +16,7 @@ const TABS = [
   ['kanban', 'Kanban', 'square-kanban'],
   ['pendentes', 'Pendentes', 'user-check'],
   ['indicadores', 'Indicadores', 'users'],
+  ['atendimento', 'Atendimento', 'badge-check', true],
   ['ajustes', 'Ajustes', 'settings-2'],
 ];
 
@@ -125,6 +126,10 @@ const views = {
       </section>`;
   },
 
+  atendimento() {
+    return attendance(data, { attendant: people.att, period: people.period, notice });
+  },
+
   indicadores() {
     const chosen = person(people.selected);
     return chosen ? sheet(data, chosen, { filter: people.filter, period: people.period, notice }) : overview(data, { ...people, notice });
@@ -201,7 +206,8 @@ function render() {
   const { preset } = people.period;
   if (preset !== 'datas') people.period = { preset, ...presetRange(preset) };
   if (!views[tab] || tab === 'filter') tab = 'visao';
-  $('#nav').innerHTML = TABS.map(([id, label, name]) => `
+  if (tab === 'atendimento' && data.me.role !== 'dono') tab = 'visao';
+  $('#nav').innerHTML = TABS.filter(([,,, ownerOnly]) => !ownerOnly || data.me.role === 'dono').map(([id, label, name]) => `
     <button class="navbtn" data-tab="${id}" ${id === tab ? 'aria-current="page"' : ''}>${icon(name)}<span>${label}</span>
       ${id === 'pendentes' && pending().length ? `<span class="count">${pending().length}</span>` : ''}</button>`).join('');
   $('[data-me]').textContent = data.me.name;
@@ -334,6 +340,7 @@ const actions = {
   sheet: (id) => go('indicadores', id),
   back: () => go('indicadores'),
   board: (id) => { views.filter = String(id); go('kanban'); },
+  'board-att': (id) => { views.attendant = String(id); views.filter = ''; go('kanban'); },
   mode: (_, el) => { people.mode = el.dataset.value; render(); },
   'filter-group': (_, el) => { people.filter = el.dataset.value; render(); },
   open: (id) => openCard(id),
@@ -461,6 +468,7 @@ document.addEventListener('change', (event) => {
     event.target.blur();
     render();
   }
+  if (event.target.id === 'attsel') { people.att = event.target.value; event.target.blur(); render(); }
   if (event.target.id === 'attfilter') { views.attendant = event.target.value; event.target.blur(); render(); }
   if (event.target.id === 'attend') attend(Number(event.target.dataset.card), Number(event.target.value));
   if (event.target.id === 'filter') { views.filter = event.target.value; event.target.blur(); render(); }

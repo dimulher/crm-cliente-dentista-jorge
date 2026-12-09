@@ -50,14 +50,14 @@ export function presetRange(preset, now = new Date()) {
 }
 
 /** Indicações feitas entre as duas datas (inclusive). Data em branco não limita. */
-export function inPeriod(referrals, { from, to }) {
+export function inPeriod(referrals, { from, to }, key = 'createdAt') {
   const [start, end] = from && to && from > to ? [to, from] : [from, to];
-  return referrals.filter((r) => (!start || day(r.createdAt) >= start) && (!end || day(r.createdAt) <= end));
+  return referrals.filter((r) => r[key] && (!start || day(r[key]) >= start) && (!end || day(r[key]) <= end));
 }
 
-const periodBar = ({ preset, from, to }) => `
+const periodBar = ({ preset, from, to }, label = 'Período da indicação') => `
   <div class="period glass">
-    <label class="field">Período da indicação
+    <label class="field">${label}
       <select id="preset">${PRESETS.map(([id, label]) => `<option value="${id}" ${id === preset ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
     <label class="field">De<input type="date" id="from" value="${esc(from)}"></label>
     <label class="field">Até<input type="date" id="to" value="${esc(to)}"></label>
@@ -175,4 +175,58 @@ export function sheet(data, person, { filter, notice, period }) {
       ${shown.length ? `<div class="list">${shown.map((r) => referralRow(data, r, false)).join('')}</div>`
         : '<p class="empty">Ninguém nesta situação e período.</p>'}
     </section>`;
+}
+
+const pct = (part, whole) => (whole ? `${Math.round((part / whole) * 100)}%` : '0%');
+
+/** Painel do responsável: quanto cada pessoa da equipe atendeu e fechou. O período vale pela data em que assumiu o atendimento. */
+export function attendance(all, { attendant, period, notice }) {
+  const attended = all.referrals.filter((r) => r.attendedBy);
+  const inRange = inPeriod(attended, period, 'attendedAt');
+  const waiting = inPeriod(all.referrals.filter((r) => !r.attendedBy), period);
+  const rows = all.attendants
+    .map((a) => ({ ...a, sum: summarize(inRange.filter((r) => r.attendedBy === a.id), all.stages) }))
+    .filter((a) => a.sum.total || a.active)
+    .sort((x, y) => y.sum.fechado - x.sum.fechado || y.sum.total - x.sum.total || x.name.localeCompare(y.name));
+  const chosen = rows.find((a) => String(a.id) === String(attendant));
+  const total = summarize(inRange, all.stages);
+  const leads = chosen ? inRange.filter((r) => r.attendedBy === chosen.id) : [];
+  return `
+    <div class="head"><h1>Atendimento da equipe</h1>
+      <p>Quantos leads cada pessoa assumiu, em que situação estão e quantos fecharam. O período vale pela data em que a pessoa assumiu o lead.</p></div>
+    ${notice}
+    ${periodBar(period, 'Período do atendimento')}
+    <div class="period glass">
+      <label class="field">Pessoa
+        <select id="attsel"><option value="">Toda a equipe</option>${rows.map((a) =>
+          `<option value="${a.id}" ${String(a.id) === String(attendant) ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
+    </div>
+    <div class="stats">
+      <div class="stat glass"><b>${total.total}</b><span>Atendidos</span></div>
+      <div class="stat glass"><b>${total.andamento}</b><span>Em andamento</span></div>
+      <div class="stat glass"><b>${total.pagamento}</b><span>Aguardando pagamento</span></div>
+      <div class="stat glass win"><b>${total.fechado}</b><span>Fecharam (${pct(total.fechado, total.total)})</span></div>
+      <div class="stat glass alert"><b>${waiting.length}</b><span>Sem ninguém atendendo</span></div>
+    </div>
+    <section class="panel glass">
+      <h2>Por pessoa</h2>
+      <div class="list">${(chosen ? [chosen] : rows).map((a) => `
+        <div class="item">
+          <div class="who"><b>${esc(a.name)}</b><span>${a.active ? 'Equipe' : 'Desativado'}</span></div>
+          <div class="nums">
+            <div class="num"><b>${a.sum.total}</b><span>atendeu</span></div>
+            <div class="num"><b>${a.sum.andamento}</b><span>em andamento</span></div>
+            <div class="num"><b>${a.sum.pagamento}</b><span>a pagar</span></div>
+            <div class="num win"><b>${a.sum.fechado}</b><span>fecharam</span></div>
+            <div class="num"><b>${a.sum.perdido}</b><span>não fecharam</span></div>
+            <div class="num"><b>${pct(a.sum.fechado, a.sum.total)}</b><span>taxa de fechamento</span></div>
+          </div>
+          <button class="btn ghost small" data-action="board-att" data-id="${a.id}">${icon('square-kanban')} Ver no Kanban</button>
+        </div>`).join('') || '<p class="empty">Ainda não há equipe cadastrada.</p>'}</div>
+    </section>
+    ${chosen ? `
+    <section class="panel glass">
+      <h2>Leads de ${esc(chosen.name.split(' ')[0])} neste período</h2>
+      ${leads.length ? `<div class="list">${leads.map((r) => referralRow(all, r, true)).join('')}</div>` : '<p class="empty">Nenhum lead neste período.</p>'}
+    </section>` : ''}`;
 }

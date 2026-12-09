@@ -234,3 +234,30 @@ test('limite de tentativas de login vale no banco e bloqueia depois de 8 erros',
   assert.deepEqual(codes.slice(8), [429, 429]);
   await db.query("delete from rate_limits where key like 'login%'");
 });
+
+test('painel de atendimento: conta por pessoa, filtra pelo dia em que assumiu e mostra quem ninguém pegou', async () => {
+  const { attendance } = await import('../public/js/indicadores.js');
+  const stages = [
+    { id: 1, name: 'Novo', kind: 'inicio' }, { id: 2, name: 'Em conversa', kind: 'andamento' },
+    { id: 3, name: 'Aguardando pagamento', kind: 'pagamento' }, { id: 4, name: 'Fechou', kind: 'fechado' }, { id: 5, name: 'Não fechou', kind: 'perdido' },
+  ];
+  const at = (id, stageId, attendedBy, attendedAt) => ({ id, stageId, attendedBy, attendedAt, createdAt: '2026-12-01T12:00:00-03:00', name: `Lead ${id}`, phone: '', indicatorName: 'X' });
+  const all = {
+    stages,
+    attendants: [{ id: 10, name: 'Ana', active: true }, { id: 11, name: 'Bia', active: true }, { id: 12, name: 'Saiu', active: false }],
+    referrals: [
+      at(1, 4, 10, '2026-12-02T12:00:00-03:00'), at(2, 4, 10, '2026-12-03T12:00:00-03:00'), at(3, 2, 10, '2026-12-04T12:00:00-03:00'),
+      at(4, 5, 11, '2026-12-05T12:00:00-03:00'), at(5, 3, 11, '2026-11-20T12:00:00-03:00'), at(6, 1, null, null),
+    ],
+  };
+  const html = attendance(all, { attendant: '', period: { preset: 'tudo', from: '', to: '' }, notice: '' });
+  const row = (name) => html.slice(html.indexOf(`<b>${name}</b>`), html.indexOf('data-action="board-att"', html.indexOf(`<b>${name}</b>`)));
+  assert.match(row('Ana'), /<b>3<\/b><span>atendeu[\s\S]*<b>2<\/b><span>fecharam[\s\S]*67%/);
+  assert.match(row('Bia'), /<b>2<\/b><span>atendeu/);
+  assert.ok(!html.includes('<b>Saiu</b>'), 'desativado sem atendimento não aparece');
+  assert.match(html, /<b>1<\/b><span>Sem ninguém atendendo/);
+  // Só dezembro a partir do dia 3: a Ana fica com 2 (ids 2 e 3) e a Bia com 1 (id 4); o lead de novembro sai.
+  const cut = attendance(all, { attendant: '', period: { preset: 'datas', from: '2026-12-03', to: '2026-12-31' }, notice: '' });
+  assert.match(cut.slice(cut.indexOf('<b>Ana</b>')), /<b>2<\/b><span>atendeu/);
+  assert.match(cut.slice(cut.indexOf('<b>Bia</b>')), /<b>1<\/b><span>atendeu/);
+});
