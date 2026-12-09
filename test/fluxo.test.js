@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
-import { hashPassword, randomText, resetLimits } from '../server/security.js';
+import { hashPassword, randomText } from '../server/security.js';
 import { reward, phoneDigits } from '../server/rules.js';
 
 let db;
@@ -13,7 +13,6 @@ const ownerPassword = randomText(12);
 const userPassword = randomText(12);
 
 before(async () => {
-  resetLimits();
   db = await openDb(undefined, { url: null });
   await db.query(
     "insert into users (role,name,email,pass_hash,status) values ('dono','Dona Teste','dona@teste.local',$1,'aprovado')",
@@ -205,4 +204,13 @@ test('atendimento: dona cadastra nomes, equipe marca quem atende e todos veem; i
   await owner(`/api/crm/attendants/${ana.id}`, { active: false });
   assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: ana.id })).status, 404);
   assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: null })).status, 200);
+});
+
+test('limite de tentativas de login vale no banco e bloqueia depois de 8 erros', async () => {
+  const c = client();
+  const codes = [];
+  for (let i = 0; i < 10; i++) codes.push((await c('/api/login', { email: 'limite@teste.local', password: 'errada-123', area: 'equipe' })).status);
+  assert.deepEqual(codes.slice(0, 8), Array(8).fill(401));
+  assert.deepEqual(codes.slice(8), [429, 429]);
+  await db.query("delete from rate_limits where key like 'login:%'");
 });

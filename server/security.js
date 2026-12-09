@@ -32,19 +32,3 @@ export function referralCode(name) {
     .slice(0, 30);
   return `${slug || 'amigo'}-${randomText(4)}`;
 }
-
-const buckets = new Map();
-/** Limite simples em memória: devolve false quando passa de `max` na janela. */
-export function allow(key, max, windowMs, now = Date.now()) {
-  const hits = (buckets.get(key) || []).filter((t) => now - t < windowMs);
-  if (hits.length >= max) {
-    buckets.set(key, hits);
-    return false;
-  }
-  hits.push(now);
-  // Teto de memória: descarta as chaves mais antigas.
-  if (!buckets.has(key) && buckets.size >= 5000) buckets.delete(buckets.keys().next().value);
-  buckets.set(key, hits);
-  return true;
-}
-export const resetLimits = () => buckets.clear();

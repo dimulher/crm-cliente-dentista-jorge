@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hashPassword, checkPassword, newToken, sha256, referralCode, randomText, allow } from './security.js';
+import { hashPassword, checkPassword, newToken, sha256, referralCode, randomText } from './security.js';
 import { phoneDigits, validPhone, validEmail, validName, shortName, reward } from './rules.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url));
 const SESSION_DAYS = 7;
 const CONSENT_VERSION = '2026-12-09';
-const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1' || Boolean(process.env.VERCEL);
 const DUMMY_HASH = hashPassword(randomText(16));
 const PAGES = {
   '/': 'index.html',
@@ -55,10 +55,28 @@ export function createApp(db, { secureCookie = false } = {}) {
     return { all, one: async (sql, params) => (await all(sql, params))[0] };
   };
   const { all, one } = readers(db);
-  // Apaga sessões vencidas (rodado ao ligar e a cada hora).
-  const cleanSessions = () => db.query('delete from sessions where expires_at < now()').catch((e) => console.error(e.message));
-  cleanSessions();
-  setInterval(cleanSessions, 3600e3).unref();
+  // Apaga sessões e limites vencidos (ao ligar, a cada hora e, de vez em quando, num login).
+  const cleanup = async () => {
+    await db.query('delete from sessions where expires_at < now()');
+    await db.query('delete from rate_limits where reset_at < now()');
+  };
+  const cleanSoon = () => cleanup().catch((e) => console.error(e.message));
+  cleanSoon();
+  setInterval(cleanSoon, 3600e3).unref();
+
+  /** Limite de tentativas guardado no banco: devolve false quando passa de `max` dentro da janela. */
+  async function allow(key, max, windowMs) {
+    const { rows } = await db.query(
+      `insert into rate_limits (key, hits, reset_at) values ($1, 1, now() + make_interval(secs => $2::double precision))
+       on conflict (key) do update set
+         hits = case when rate_limits.reset_at <= now() then 1 else rate_limits.hits + 1 end,
+         reset_at = case when rate_limits.reset_at <= now() then now() + make_interval(secs => $2::double precision)
+                         else rate_limits.reset_at end
+       returning hits`,
+      [key, windowMs / 1000],
+    );
+    return rows[0].hits <= max;
+  }
 
   const settings = async () =>
     Object.fromEntries((await all('select key, value from settings')).map((r) => [r.key, r.value]));
@@ -138,7 +156,7 @@ export function createApp(db, { secureCookie = false } = {}) {
     }],
 
     ['POST', '/api/ref/:code', null, async ({ params, body, ip }) => {
-      need(allow(`ref:${ip}`, 20, 3600e3), 'Muitas tentativas. Aguarde um pouco.', 429);
+      need(await allow(`ref:${ip}`, 20, 3600e3), 'Muitas tentativas. Aguarde um pouco.', 429);
       const indicator = await one(
         "select id, email, phone_digits from users where code = $1 and role = 'indicador' and status = 'aprovado'",
         [params.code],
@@ -167,7 +185,7 @@ export function createApp(db, { secureCookie = false } = {}) {
     }],
 
     ['POST', '/api/signup', null, async ({ body, ip, res }) => {
-      need(allow(`signup:${ip}`, 10, 3600e3), 'Muitas tentativas. Aguarde um pouco.', 429);
+      need(await allow(`signup:${ip}`, 10, 3600e3), 'Muitas tentativas. Aguarde um pouco.', 429);
       const account = readNewAccount(body);
       const password = String(body.password || '');
       need(password.length >= 8 && password.length <= 100, 'A senha precisa ter pelo menos 8 caracteres.');
@@ -190,7 +208,7 @@ export function createApp(db, { secureCookie = false } = {}) {
     ['POST', '/api/login', null, async ({ body, ip, res }) => {
       const email = text(body.email).toLowerCase();
       need(
-        allow(`login-ip:${ip}`, 40, 900e3) && allow(`login:${ip}:${email}`, 8, 900e3),
+        (await allow(`login-ip:${ip}`, 40, 900e3)) && (await allow(`login:${ip}:${email}`, 8, 900e3)),
         'Muitas tentativas. Aguarde 15 minutos.',
         429,
       );
@@ -531,6 +549,21 @@ export function createApp(db, { secureCookie = false } = {}) {
   }));
 
   async function readBody(req) {
+    // Na Vercel o corpo pode já vir lido em req.body.
+    const pre = req.body;
+    if (pre !== undefined && pre !== null) {
+      if (Buffer.isBuffer(pre) || typeof pre === 'string') {
+        need(Buffer.byteLength(pre) <= 20_000, 'Conteúdo grande demais.', 413);
+        try {
+          const parsed = JSON.parse(String(pre));
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch {
+          throw new Fail(400, 'Pedido inválido.');
+        }
+      }
+      need(JSON.stringify(pre).length <= 20_000, 'Conteúdo grande demais.', 413);
+      return typeof pre === 'object' ? pre : {};
+    }
     let size = 0;
     const chunks = [];
     for await (const chunk of req) {
@@ -547,11 +580,12 @@ export function createApp(db, { secureCookie = false } = {}) {
     }
   }
 
-  // Atrás de um proxy (hospedagem), o IP real vem no último item de X-Forwarded-For. Só ligue com TRUST_PROXY=1.
+  // Na Vercel (ou outro proxy de confiança, com TRUST_PROXY=1) o IP real vem em cabeçalhos que a própria plataforma escreve.
   const clientIp = (req) => {
     if (TRUST_PROXY) {
-      const hops = String(req.headers['x-forwarded-for'] || '').split(',').map((h) => h.trim()).filter(Boolean);
-      if (hops.length) return hops[hops.length - 1];
+      const h = req.headers;
+      const ip = h['x-vercel-forwarded-for'] || h['x-real-ip'] || String(h['x-forwarded-for'] || '').split(',')[0];
+      if (ip?.trim()) return ip.trim();
     }
     return req.socket.remoteAddress;
   };

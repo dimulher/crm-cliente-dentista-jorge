@@ -1,5 +1,4 @@
 import { readFile, readdir, mkdir } from 'node:fs/promises';
-import { PGlite } from '@electric-sql/pglite';
 
 const DEFAULT_STAGES = [
   ['Novo', 'inicio'],
@@ -37,6 +36,7 @@ async function seedDefaults(db) {
 /** Banco local (PGlite). Sem `dir`, fica só em memória (usado nos testes). */
 async function openLocal(dir) {
   if (dir) await mkdir(dir, { recursive: true });
+  const { PGlite } = await import('@electric-sql/pglite'); // só no computador; na hospedagem não é carregado
   const pg = new PGlite(dir || undefined);
   for (const file of await sqlFiles()) await pg.exec(await readSql(file));
   return {
@@ -53,7 +53,7 @@ async function openRemote(url, { migrate = false } = {}) {
   const ca = process.env.DATABASE_CA ? await readFile(process.env.DATABASE_CA, 'utf8') : null;
   const pool = new pg.Pool({
     connectionString: url,
-    max: Number(process.env.DATABASE_POOL) || 5,
+    max: Number(process.env.DATABASE_POOL) || (process.env.VERCEL ? 2 : 5),
     // Com o certificado da Supabase (DATABASE_CA) a conexão é verificada. Sem ele, só criptografa.
     ssl: ca ? { ca, rejectUnauthorized: true } : { rejectUnauthorized: false },
     idleTimeoutMillis: 30_000,
