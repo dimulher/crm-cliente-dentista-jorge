@@ -12,6 +12,7 @@ const DUMMY_HASH = hashPassword(randomText(16));
 const PAGES = {
   '/': 'index.html',
   '/entrar': 'entrar.html',
+  '/equipe/entrar': 'equipe/entrar.html',
   '/cadastro': 'cadastro.html',
   '/painel': 'painel.html',
   '/equipe': 'equipe.html',
@@ -207,8 +208,9 @@ export function createApp(db, { secureCookie = false } = {}) {
 
     ['POST', '/api/login', null, async ({ body, ip, res }) => {
       const email = text(body.email).toLowerCase();
+      const area = body.area === 'equipe' ? 'equipe' : 'indicador';
       need(
-        (await allow(`login-ip:${ip}`, 40, 900e3)) && (await allow(`login:${ip}:${email}`, 8, 900e3)),
+        (await allow(`login-ip:${area}:${ip}`, 40, 900e3)) && (await allow(`login:${area}:${ip}:${email}`, 8, 900e3)),
         'Muitas tentativas. Aguarde 15 minutos.',
         429,
       );
@@ -218,11 +220,8 @@ export function createApp(db, { secureCookie = false } = {}) {
       need(user && matches, 'E-mail ou senha incorretos.', 401);
       need(user.status !== 'inativo', 'Este acesso está desativado. Fale com a clínica.', 403);
       const isStaff = user.role !== 'indicador';
-      need(
-        (body.area === 'equipe') === isStaff,
-        isStaff ? 'Este acesso é da equipe. Escolha "Equipe da clínica".' : 'Este acesso é de indicador. Escolha "Indicador".',
-        403,
-      );
+      // Conta de um tipo tentando a tela do outro: mesma resposta de senha errada, sem revelar que a conta existe.
+      need((area === 'equipe') === isStaff, 'E-mail ou senha incorretos.', 401);
       await startSession(res, user.id);
       return { redirect: isStaff ? '/equipe' : '/painel' };
     }],

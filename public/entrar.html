@@ -10,25 +10,20 @@
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/mobile.css">
 </head>
-<body class="glassy portrait">
+<body class="glassy portrait" data-area="indicador">
   <main class="auth">
     <div>
       <div class="card glass">
         <img class="logo" src="/img/logo.png" alt="CoMVida Odontologia">
         <h1>Entrar na conta</h1>
-        <p class="sub" data-sub>Acompanhe suas indicações.</p>
-        <div class="segmented" role="tablist" aria-label="Tipo de acesso">
-          <button type="button" role="tab" data-area="indicador" aria-selected="true">Indicador</button>
-          <button type="button" role="tab" data-area="equipe" aria-selected="false">Equipe da clínica</button>
-        </div>
+        <p class="sub">Acompanhe suas indicações.</p>
         <form id="login">
           <label class="field">E-mail<input type="email" name="email" autocomplete="username" required></label>
           <label class="field">Senha<input type="password" name="password" autocomplete="current-password" required></label>
           <p class="msg" role="alert"></p>
           <button class="btn block" type="submit">Entrar</button>
         </form>
-        <p class="foot" data-foot="indicador">Ainda não participa? <a href="/cadastro">Faça seu cadastro</a><br>Esqueceu a senha? Peça uma nova à clínica.</p>
-        <p class="foot" data-foot="equipe" hidden>O acesso da equipe é criado pela responsável da clínica.</p>
+        <p class="foot">Ainda não participa? <a href="/cadastro">Faça seu cadastro</a><br>Esqueceu a senha? Peça uma nova à clínica.</p>
       </div>
       <a class="back" href="/">Voltar ao site</a>
     </div>

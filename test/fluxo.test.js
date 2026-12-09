@@ -144,7 +144,7 @@ test('equipe comum não mexe em ajustes nem em contas da equipe', async () => {
   const { password } = (await owner('/api/crm/team', {
     name: 'Atendente Teste', email: 'atende@teste.local', phone: '(21) 96666-0001',
   })).data;
-  assert.equal((await staff('/api/login', { email: 'atende@teste.local', password, area: 'indicador' })).status, 403);
+  assert.equal((await staff('/api/login', { email: 'atende@teste.local', password, area: 'indicador' })).status, 401, 'equipe na tela do indicador');
   await staff('/api/login', { email: 'atende@teste.local', password, area: 'equipe' });
   assert.equal((await staff('/api/crm/settings', { benefit: 'abc', tiers: [{ closed: 1, percent: 10 }] })).status, 403);
   assert.equal((await staff('/api/crm/team', {})).status, 403);
@@ -212,5 +212,5 @@ test('limite de tentativas de login vale no banco e bloqueia depois de 8 erros',
   for (let i = 0; i < 10; i++) codes.push((await c('/api/login', { email: 'limite@teste.local', password: 'errada-123', area: 'equipe' })).status);
   assert.deepEqual(codes.slice(0, 8), Array(8).fill(401));
   assert.deepEqual(codes.slice(8), [429, 429]);
-  await db.query("delete from rate_limits where key like 'login:%'");
+  await db.query("delete from rate_limits where key like 'login%'");
 });

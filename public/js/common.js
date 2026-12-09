@@ -77,7 +77,7 @@ export async function copy(value) {
 
 export async function logout() {
   await api('/api/logout', {});
-  location.href = '/entrar';
+  location.href = location.pathname.startsWith('/equipe') ? '/equipe/entrar' : '/entrar';
 }
 
 export function paintIcons(root = document) {

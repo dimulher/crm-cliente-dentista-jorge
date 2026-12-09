@@ -253,7 +253,7 @@ async function load(force = false) {
     last = snapshot;
     render();
   } catch (error) {
-    if (error.status === 401) location.href = '/entrar?area=equipe';
+    if (error.status === 401) location.href = '/equipe/entrar';
     else if (error.status === 403) location.href = '/painel';
     else toast(error.message);
   }
@@ -422,7 +422,7 @@ function bindForms() {
     onSubmit($('#team'), async (values) => {
       const { password } = await api('/api/crm/team', values);
       showSecret(`Senha provisória de ${values.name}`, password, values.phone,
-        `Seu acesso à equipe CoMVida: ${location.origin}/entrar?area=equipe, e-mail ${values.email}, senha ${password}`);
+        `Seu acesso à equipe CoMVida: ${location.origin}/equipe/entrar, e-mail ${values.email}, senha ${password}`);
       await load(true);
     });
   }

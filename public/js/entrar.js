@@ -1,16 +1,7 @@
-import { $, $$, api, onSubmit } from './common.js';
+import { $, api, onSubmit } from './common.js';
 
-let area = new URLSearchParams(location.search).get('area') === 'equipe' ? 'equipe' : 'indicador';
-
-function select(next) {
-  area = next;
-  $$('[data-area]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.area === area)));
-  $$('[data-foot]').forEach((p) => { p.hidden = p.dataset.foot !== area; });
-  $('[data-sub]').textContent = area === 'equipe' ? 'Gestão das indicações da clínica.' : 'Acompanhe suas indicações.';
-  $('.msg').textContent = '';
-}
-$$('[data-area]').forEach((b) => b.addEventListener('click', () => select(b.dataset.area)));
-select(area);
+// Cada tela de entrada vale para um só tipo de conta (definido na página).
+const area = document.body.dataset.area === 'equipe' ? 'equipe' : 'indicador';
 
 onSubmit($('#login'), async (values) => {
   const { redirect } = await api('/api/login', { ...values, area });
