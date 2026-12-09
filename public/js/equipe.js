@@ -94,7 +94,10 @@ const views = {
                 <h3>${esc(r.name)}</h3>
                 <p>Indicado por ${esc(r.indicatorName)}</p>
                 <p>${date(r.createdAt)}</p>
-                <p class="att ${r.attendedBy ? 'on' : ''}">${icon('user-check')} ${r.attendedBy ? `Atendida por ${esc(r.attendedByName)}` : 'Sem atendente'}</p>
+                <div class="att-row">
+                  <p class="att ${r.attendedBy ? 'on' : ''}">${icon('user-check')} ${r.attendedBy === data.me.id ? 'Você atende' : r.attendedBy ? `Atendida por ${esc(r.attendedByName)}` : 'Sem atendente'}</p>
+                  ${r.attendedBy ? '' : `<button class="btn small" data-action="attend-me" data-id="${r.id}" data-att="${data.me.id}">Assumir</button>`}
+                </div>
                 <div class="row">
                   <select data-move="${r.id}" aria-label="Mover ${esc(r.name)}">${data.stages.map((s) =>
                     `<option value="${s.id}" ${s.id === r.stageId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
