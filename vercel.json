@@ -1,7 +1,7 @@
 {
   "outputDirectory": "public",
   "cleanUrls": true,
-  "rewrites": [{ "source": "/i/:code([a-z0-9-]+)", "destination": "/indicado.html" }],
+  "rewrites": [{ "source": "/i/:code([a-z0-9-]+)", "destination": "/indicado" }],
   "headers": [
     {
       "source": "/((?!api/).*)",
