@@ -354,3 +354,37 @@ test('faixas de prêmio precisam crescer e troca entre atendentes de mesmo nome 
   const after = (await owner('/api/crm')).data.referrals.find((r) => r.id === card.id);
   assert.equal(after.attendedBy, two.id);
 });
+
+test('apagar conta: só o responsável apaga equipe e indicador, nunca responsável nem a si mesmo', async () => {
+  const owner = client();
+  await owner('/api/login', { email: 'dona@teste.local', password: ownerPassword, area: 'equipe' });
+  await owner('/api/crm/team', { name: 'Pessoa Apagar', email: 'apagar@teste.local', phone: '(21) 93000-0021', password: 'senha-apagar-1' });
+  let crm = (await owner('/api/crm')).data;
+  const member = crm.team.find((m) => m.email === 'apagar@teste.local');
+  const indicator = crm.indicators.find((i) => i.total > 0 && i.status === 'aprovado');
+  const boss = crm.team.find((m) => m.role === 'dono');
+
+  // equipe comum não apaga
+  const staff = client();
+  await staff('/api/login', { email: 'apagar@teste.local', password: 'senha-apagar-1', area: 'equipe' });
+  assert.equal((await staff(`/api/crm/users/${indicator.id}/delete`, {})).status, 403);
+
+  // responsável não se apaga nem apaga outro responsável
+  assert.equal((await owner(`/api/crm/users/${boss.id}/delete`, {})).status, 404);
+
+  // apaga o membro da equipe: cartões dele ficam sem atendente
+  const card = crm.referrals[0];
+  await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: member.id });
+  assert.equal((await owner(`/api/crm/users/${member.id}/delete`, {})).status, 200);
+  crm = (await owner('/api/crm')).data;
+  assert.ok(!crm.team.find((m) => m.id === member.id));
+  assert.equal(crm.referrals.find((r) => r.id === card.id).attendedBy ?? null, null);
+  assert.equal((await staff('/api/crm')).status, 401, 'sessão da pessoa apagada acaba');
+
+  // apaga o indicador com indicações e baixa
+  const before = crm.referrals.length;
+  assert.equal((await owner(`/api/crm/users/${indicator.id}/delete`, {})).status, 200);
+  crm = (await owner('/api/crm')).data;
+  assert.ok(!crm.indicators.find((i) => i.id === indicator.id));
+  assert.ok(crm.referrals.length < before);
+});

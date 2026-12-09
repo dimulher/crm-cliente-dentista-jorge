@@ -86,3 +86,33 @@ export function paintIcons(root = document) {
     el.removeAttribute('data-icon');
   });
 }
+
+// Olhinho nos campos de senha: mostra ou esconde o que está sendo digitado.
+function addEyes(root = document) {
+  for (const input of root.querySelectorAll('input[type="password"]:not([data-eye]), input[data-eye="1"]:not([data-eye-ready])')) {
+    if (input.dataset.eyeReady) continue;
+    input.dataset.eye = '1';
+    input.dataset.eyeReady = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'eye-wrap';
+    input.replaceWith(wrap);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'eye';
+    button.setAttribute('aria-label', 'Mostrar senha');
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = icon('eye');
+    button.addEventListener('click', () => {
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.innerHTML = icon(show ? 'eye-off' : 'eye');
+      button.setAttribute('aria-label', show ? 'Esconder senha' : 'Mostrar senha');
+      button.setAttribute('aria-pressed', String(show));
+    });
+    wrap.append(input, button);
+  }
+}
+if (typeof document !== 'undefined') {
+  addEyes();
+  new MutationObserver(() => addEyes()).observe(document.documentElement, { childList: true, subtree: true });
+}

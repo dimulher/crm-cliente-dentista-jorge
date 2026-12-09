@@ -163,13 +163,14 @@ const views = {
               <div class="who"><b>${esc(m.name)}</b><span>${esc(m.email)}</span></div>
               <span class="tag ${m.status === 'aprovado' ? 'ok' : 'bad'}">${m.role === 'dono' ? 'Responsável' : m.status === 'aprovado' ? 'Equipe' : 'Desativado'}</span>
               ${m.role === 'equipe' ? `<button class="btn ghost small" data-action="team-password" data-id="${m.id}">Definir senha</button>
-              <button class="btn ghost small" data-action="team-status" data-id="${m.id}" data-status="${m.status === 'aprovado' ? 'inativo' : 'aprovado'}">${m.status === 'aprovado' ? 'Desativar' : 'Reativar'}</button>` : ''}
+              <button class="btn ghost small" data-action="team-status" data-id="${m.id}" data-status="${m.status === 'aprovado' ? 'inativo' : 'aprovado'}">${m.status === 'aprovado' ? 'Desativar' : 'Reativar'}</button>
+              <button class="btn ghost small" data-action="delete-user" data-id="${m.id}">Apagar</button>` : ''}
             </div>`).join('')}</div>
           <form id="team" style="margin-top:20px">
             <label class="field">Nome<input name="name" required></label>
             <label class="field">E-mail<input type="email" name="email" required></label>
             <label class="field">Telefone com DDD<input type="tel" name="phone" required></label>
-            <label class="field">Senha de acesso<input type="text" name="password" autocomplete="off" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
+            <label class="field">Senha de acesso<input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
             <p class="empty">Quem entra pode trocar a própria senha em Ajustes, "Minha senha". Cada pessoa da equipe já aparece como atendente nos cartões.</p>
             <p class="msg" role="alert"></p>
             <button class="btn" type="submit">${icon('plus')} Criar acesso</button>
@@ -345,6 +346,7 @@ const actions = {
   'filter-group': (_, el) => { people.filter = el.dataset.value; render(); },
   open: (id) => openCard(id),
   'attend-me': (id, el) => attend(id, Number(el.dataset.att)),
+  'delete-user': (id) => deleteForm(data.team.find((m) => m.id === id) || person(id)),
   'team-password': (id) => passwordForm(data.team.find((m) => m.id === id)),
   close: () => closeDrawer(),
   dismiss: () => { notice = ''; render(); },
@@ -366,6 +368,17 @@ const actions = {
       const { password } = await api(`/api/crm/indicators/${id}/password`, {});
       showSecret(`Senha provisória de ${p.name}`, password, p.phone, `Sua nova senha provisória do programa de indicação CoMVida: ${password}`);
     });
+  },
+  'confirm-delete': async (id) => {
+    try {
+      await api(`/api/crm/users/${id}/delete`, {});
+      drawer.innerHTML = '';
+      if (people.selected === id) go('indicadores');
+      toast('Conta apagada.');
+    } catch (error) {
+      toast(error.message);
+    }
+    await load(true);
   },
   'team-status': (id, el) => act(() => api(`/api/crm/team/${id}/status`, { status: el.dataset.status })),
   'save-notes': (id) => act(() => api(`/api/crm/referrals/${id}/notes`, { notes: $('#notes').value }), 'Anotação salva.'),
@@ -408,7 +421,7 @@ function passwordForm(member) {
       <button class="btn ghost small close" data-action="close" aria-label="Fechar">${icon('x')}</button>
       <h2>Senha de ${esc(member.name)}</h2>
       <form id="member-password" style="margin-top:18px">
-        <label class="field">Nova senha<input type="text" name="password" autocomplete="off" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
+        <label class="field">Nova senha<input type="password" name="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
         <p class="empty">A pessoa será desconectada e entra com a nova senha. Depois ela pode trocar em Ajustes.</p>
         <p class="msg" role="alert"></p>
         <button class="btn" type="submit">Salvar senha</button>
@@ -422,6 +435,22 @@ function passwordForm(member) {
     render();
   });
   $('#member-password input').focus();
+}
+
+function deleteForm(who) {
+  const isTeam = who.role === 'equipe';
+  drawer.innerHTML = `
+    <div class="scrim" data-action="close"></div>
+    <aside class="drawer glass" role="dialog" aria-modal="true" aria-label="Apagar ${esc(who.name)}">
+      <button class="btn ghost small close" data-action="close" aria-label="Fechar">${icon('x')}</button>
+      <h2>Apagar ${esc(who.name)}?</h2>
+      <p class="empty" style="margin-top:14px">${isTeam
+        ? 'A conta some e a pessoa perde o acesso. Os cartões que ela atendia ficam sem atendente.'
+        : 'A conta, as indicações feitas por ela, o histórico e as baixas de desconto são apagados.'} Não dá para desfazer.</p>
+      <p class="msg" role="alert"></p>
+      <button class="btn block" data-action="confirm-delete" data-id="${who.id}">Apagar de vez</button>
+      <button class="btn ghost block" style="margin-top:10px" data-action="close">Cancelar</button>
+    </aside>`;
 }
 
 function bindForms() {

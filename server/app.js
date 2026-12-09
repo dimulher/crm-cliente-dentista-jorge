@@ -530,6 +530,23 @@ export function createApp(db, { secureCookie = false } = {}) {
       return given ? { ok: true } : { password };
     }],
 
+    // Só o responsável apaga. Contas de responsável nunca são apagadas por aqui.
+    ['POST', '/api/crm/users/:id/delete', OWNER, async ({ user, params }) => {
+      const target = await one("select id, role from users where id = $1 and role in ('equipe','indicador')", [Number(params.id) || 0]);
+      need(target, 'Pessoa não encontrada.', 404);
+      need(target.id !== user.id, 'Você não pode apagar a própria conta.');
+      await db.tx(async (t) => {
+        await t.query('delete from referrals where indicator_id = $1', [target.id]); // histórico vai junto (cascade)
+        await t.query('delete from redemptions where indicator_id = $1', [target.id]);
+        await t.query('update referrals set attended_user = null where attended_user = $1', [target.id]);
+        await t.query('update referral_history set by_user = null where by_user = $1', [target.id]);
+        await t.query('update redemptions set by_user = null where by_user = $1', [target.id]);
+        await t.query('update users set approved_by = null where approved_by = $1', [target.id]);
+        await t.query('delete from users where id = $1', [target.id]); // sessões vão junto (cascade)
+      });
+      return { ok: true };
+    }],
+
     ['POST', '/api/crm/team/:id/status', OWNER, async ({ params, body }) => {
       const member = await one("select id from users where id = $1 and role = 'equipe'", [Number(params.id) || 0]);
       need(member, 'Pessoa da equipe não encontrada.', 404);

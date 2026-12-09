@@ -163,7 +163,8 @@ export function sheet(data, person, { filter, notice, period }) {
           <a class="btn ghost small" target="_blank" rel="noopener" href="${esc(whatsapp(person.phone, approvedMessage(person)))}">${icon('message-circle')} WhatsApp</a>
           <button class="btn ghost small" data-action="password" data-id="${person.id}">${icon('key-round')} Nova senha</button>
           <button class="btn ghost small" data-action="disable" data-id="${person.id}">Desativar</button>`
-          : `<button class="btn small" data-action="approve" data-id="${person.id}">Ativar</button>`}</div>
+          : `<button class="btn small" data-action="approve" data-id="${person.id}">Ativar</button>`}
+          ${data.me?.role === 'dono' ? `<button class="btn ghost small" data-action="delete-user" data-id="${person.id}">Apagar</button>` : ''}</div>
       </div>
     </section>
     <section class="panel glass">
