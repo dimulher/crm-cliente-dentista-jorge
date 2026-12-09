@@ -180,29 +180,49 @@ test('banco: baixa simultânea não duplica, cadastro repetido vira 409 e consen
   assert.equal(history.length, 1);
 });
 
-test('atendimento: dona cadastra nomes, equipe marca quem atende e todos veem; indicador não vê', async () => {
+test('atendimento: cada pessoa da equipe e atendente; dona define a senha; todos veem quem atende', async () => {
   const owner = client();
   await owner('/api/login', { email: 'dona@teste.local', password: ownerPassword, area: 'equipe' });
-  assert.equal((await owner('/api/crm/attendants', { name: 'Ana Atendente' })).status, 200);
-  assert.equal((await owner('/api/crm/attendants', { name: 'ana atendente' })).status, 409, 'nome repetido');
-  let crm = (await owner('/api/crm')).data;
-  const ana = crm.attendants.find((a) => a.name === 'Ana Atendente');
+
+  // Dona cria a pessoa da equipe COM a senha escolhida; a senha não volta na resposta.
+  const gabrielPassword = randomText(10);
+  const created = await owner('/api/crm/team', { name: 'Gabriel Atendente', email: 'gabriel@teste.local', phone: '(21) 93333-0001', password: gabrielPassword });
+  assert.equal(created.status, 200);
+  assert.equal(created.data.password, undefined);
+  assert.equal((await owner('/api/crm/team', { name: 'Curta Senha', email: 'curta@teste.local', phone: '(21) 93333-0002', password: '123' })).status, 400);
+
+  const gabriel = client();
+  assert.equal((await gabriel('/api/login', { email: 'gabriel@teste.local', password: gabrielPassword, area: 'equipe' })).status, 200);
+
+  let crm = (await gabriel('/api/crm')).data;
+  assert.ok(crm.attendants.some((a) => a.name === 'Gabriel Atendente' && a.active), 'a equipe já é atendente');
   const card = crm.referrals.find((r) => r.name === 'Lead Um');
 
-  assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: ana.id })).status, 200);
+  // Ele assume o atendimento; a dona também enxerga.
+  assert.equal((await gabriel(`/api/crm/referrals/${card.id}/attend`, { attendantId: crm.me.id })).status, 200);
   crm = (await owner('/api/crm')).data;
-  assert.equal(crm.referrals.find((r) => r.id === card.id).attendedByName, 'Ana Atendente');
+  assert.equal(crm.referrals.find((r) => r.id === card.id).attendedByName, 'Gabriel Atendente');
 
   // Mudança de etapa registra quem estava atendendo.
   const stage = crm.stages.find((s) => s.kind === 'pagamento').id;
-  await owner(`/api/crm/referrals/${card.id}/stage`, { stageId: stage });
+  await gabriel(`/api/crm/referrals/${card.id}/stage`, { stageId: stage });
   const history = (await owner(`/api/crm/referrals/${card.id}/history`)).data.history;
-  assert.ok(history.some((h) => h.kind === 'atendimento' && h.to === 'Ana Atendente'));
-  assert.ok(history.some((h) => h.kind === 'etapa' && h.byAttendant === 'Ana Atendente'));
+  assert.ok(history.some((h) => h.kind === 'atendimento' && h.to === 'Gabriel Atendente'));
+  assert.ok(history.some((h) => h.kind === 'etapa' && h.byAttendant === 'Gabriel Atendente'));
 
-  // Nome desativado não pode mais ser escolhido; mensagem de nome inexistente é 404.
-  await owner(`/api/crm/attendants/${ana.id}`, { active: false });
-  assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: ana.id })).status, 404);
+  // Dona redefine a senha: a antiga para de valer e a sessão dele cai.
+  const newPassword = randomText(10);
+  const member = crm.attendants.find((a) => a.name === 'Gabriel Atendente');
+  assert.equal((await owner(`/api/crm/team/${member.id}/password`, { password: newPassword })).status, 200);
+  assert.equal((await gabriel('/api/crm')).status, 401, 'sessão antiga caiu');
+  assert.equal((await client()('/api/login', { email: 'gabriel@teste.local', password: gabrielPassword, area: 'equipe' })).status, 401);
+  assert.equal((await client()('/api/login', { email: 'gabriel@teste.local', password: newPassword, area: 'equipe' })).status, 200);
+
+  // Desativado não pode ser escolhido como atendente; indicador não é atendente.
+  await owner(`/api/crm/team/${member.id}/status`, { status: 'inativo' });
+  assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: member.id })).status, 404);
+  const indicatorId = crm.indicators[0].id;
+  assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: indicatorId })).status, 404);
   assert.equal((await owner(`/api/crm/referrals/${card.id}/attend`, { attendantId: null })).status, 200);
 });
 

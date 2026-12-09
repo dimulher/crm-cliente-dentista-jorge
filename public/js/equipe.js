@@ -149,32 +149,20 @@ const views = {
           </form>
         </section>
         <section class="panel glass">
-          <h2>Quem atende</h2>
-          <p class="empty" style="margin-bottom:14px">Nomes que a equipe escolhe ao atender uma indicação. Todos da equipe veem quem está atendendo cada pessoa.</p>
-          <div class="list">${data.attendants.map((a) => `
-            <div class="item">
-              <div class="who"><b>${esc(a.name)}</b></div>
-              <span class="tag ${a.active ? 'ok' : 'bad'}">${a.active ? 'Ativo' : 'Desativado'}</span>
-              <button class="btn ghost small" data-action="att-toggle" data-id="${a.id}" data-active="${a.active ? '0' : '1'}">${a.active ? 'Desativar' : 'Reativar'}</button>
-            </div>`).join('') || '<p class="empty">Nenhum nome ainda.</p>'}</div>
-          <form id="attendant" style="margin-top:20px">
-            <label class="field">Nome de quem atende<input name="name" maxlength="40" required></label>
-            <p class="msg" role="alert"></p>
-            <button class="btn" type="submit">${icon('plus')} Adicionar nome</button>
-          </form>
-        </section>
-        <section class="panel glass">
           <h2>Equipe</h2>
           <div class="list">${data.team.map((m) => `
             <div class="item">
               <div class="who"><b>${esc(m.name)}</b><span>${esc(m.email)}</span></div>
               <span class="tag ${m.status === 'aprovado' ? 'ok' : 'bad'}">${m.role === 'dono' ? 'Responsável' : m.status === 'aprovado' ? 'Equipe' : 'Desativado'}</span>
-              ${m.role === 'equipe' ? `<button class="btn ghost small" data-action="team-status" data-id="${m.id}" data-status="${m.status === 'aprovado' ? 'inativo' : 'aprovado'}">${m.status === 'aprovado' ? 'Desativar' : 'Reativar'}</button>` : ''}
+              ${m.role === 'equipe' ? `<button class="btn ghost small" data-action="team-password" data-id="${m.id}">Definir senha</button>
+              <button class="btn ghost small" data-action="team-status" data-id="${m.id}" data-status="${m.status === 'aprovado' ? 'inativo' : 'aprovado'}">${m.status === 'aprovado' ? 'Desativar' : 'Reativar'}</button>` : ''}
             </div>`).join('')}</div>
           <form id="team" style="margin-top:20px">
             <label class="field">Nome<input name="name" required></label>
             <label class="field">E-mail<input type="email" name="email" required></label>
             <label class="field">Telefone com DDD<input type="tel" name="phone" required></label>
+            <label class="field">Senha de acesso<input type="text" name="password" autocomplete="off" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
+            <p class="empty">Quem entra pode trocar a própria senha em Ajustes, "Minha senha". Cada pessoa da equipe já aparece como atendente nos cartões.</p>
             <p class="msg" role="alert"></p>
             <button class="btn" type="submit">${icon('plus')} Criar acesso</button>
           </form>
@@ -270,7 +258,6 @@ async function act(fn, done) {
 }
 
 async function attend(cardId, attendantId) {
-  if (attendantId) localStorage.setItem('atendente', String(attendantId));
   await act(() => api(`/api/crm/referrals/${cardId}/attend`, { attendantId: attendantId || null }), 'Atendimento registrado.');
   if (drawer.innerHTML) await openCard(cardId);
 }
@@ -281,8 +268,6 @@ const move = (cardId, stageId) =>
 async function openCard(id) {
   const card = data.referrals.find((r) => r.id === id);
   const { history } = await api(`/api/crm/referrals/${id}/history`);
-  const saved = Number(localStorage.getItem('atendente'));
-  const mine = data.attendants.find((a) => a.active && a.id === saved);
   const message = `Olá, ${card.name.split(' ')[0]}! Aqui é da CoMVida Odontologia. Você foi indicado por ${card.indicatorName.split(' ')[0]} e queremos falar sobre o seu atendimento.`;
   drawer.innerHTML = `
     <div class="scrim" data-action="close"></div>
@@ -296,14 +281,18 @@ async function openCard(id) {
         <div><dt>Etapa</dt><dd>${esc(stageOf(card.stageId)?.name)}</dd></div>
         <div><dt>Atendimento</dt><dd>${card.attendedBy ? `${esc(card.attendedByName)}, desde ${date(card.attendedAt)}` : 'Ninguém atendendo ainda'}</dd></div>
       </dl>
-      <label class="field">Quem está atendendo
-        <select id="attend" data-card="${card.id}">
-          <option value="">Sem atendente</option>
-          ${data.attendants.filter((a) => a.active || a.id === card.attendedBy).map((a) =>
-            `<option value="${a.id}" ${a.id === card.attendedBy ? 'selected' : ''}>${esc(a.name)}${a.active ? '' : ' (desativado)'}</option>`).join('')}
-        </select>
-      </label>
-      ${mine && mine.id !== card.attendedBy ? `<button class="btn small" style="margin-bottom:14px" data-action="attend-me" data-id="${card.id}" data-att="${mine.id}">${icon('user-check')} Assumir como ${esc(mine.name)}</button>` : ''}
+      <div class="attend-box">
+        ${data.me.id !== card.attendedBy
+          ? `<button class="btn block" data-action="attend-me" data-id="${card.id}" data-att="${data.me.id}">${icon('user-check')} Assumir atendimento (${esc(data.me.name.split(' ')[0])})</button>`
+          : `<p class="att on">${icon('user-check')} Você está atendendo esta pessoa</p>`}
+        <label class="field">Atendimento de
+          <select id="attend" data-card="${card.id}">
+            <option value="">Ninguém</option>
+            ${data.attendants.filter((a) => a.active || a.id === card.attendedBy).map((a) =>
+              `<option value="${a.id}" ${a.id === card.attendedBy ? 'selected' : ''}>${esc(a.name)}${a.active ? '' : ' (desativado)'}</option>`).join('')}
+          </select>
+        </label>
+      </div>
       <a class="btn block" target="_blank" rel="noopener" href="${esc(whatsapp(card.phone, message))}">${icon('message-circle')} Chamar no WhatsApp</a>
       <label class="field" style="margin-top:18px">Anotações (só a equipe vê)<textarea id="notes">${esc(card.notes)}</textarea></label>
       <button class="btn ghost small" style="margin-top:10px" data-action="save-notes" data-id="${card.id}">Salvar anotação</button>
@@ -346,7 +335,7 @@ const actions = {
   'filter-group': (_, el) => { people.filter = el.dataset.value; render(); },
   open: (id) => openCard(id),
   'attend-me': (id, el) => attend(id, Number(el.dataset.att)),
-  'att-toggle': (id, el) => act(() => api(`/api/crm/attendants/${id}`, { active: el.dataset.active === '1' })),
+  'team-password': (id) => passwordForm(data.team.find((m) => m.id === id)),
   close: () => closeDrawer(),
   dismiss: () => { notice = ''; render(); },
   copy: (_, el) => copy(el.dataset.value),
@@ -402,6 +391,29 @@ function stageForm(stage) {
   $('#stage input').focus();
 }
 
+function passwordForm(member) {
+  drawer.innerHTML = `
+    <div class="scrim" data-action="close"></div>
+    <aside class="drawer glass" role="dialog" aria-modal="true" aria-label="Senha de ${esc(member.name)}">
+      <button class="btn ghost small close" data-action="close" aria-label="Fechar">${icon('x')}</button>
+      <h2>Senha de ${esc(member.name)}</h2>
+      <form id="member-password" style="margin-top:18px">
+        <label class="field">Nova senha<input type="text" name="password" autocomplete="off" minlength="8" placeholder="Mínimo 8 caracteres. Em branco, o sistema sorteia uma."></label>
+        <p class="empty">A pessoa será desconectada e entra com a nova senha. Depois ela pode trocar em Ajustes.</p>
+        <p class="msg" role="alert"></p>
+        <button class="btn" type="submit">Salvar senha</button>
+      </form>
+    </aside>`;
+  onSubmit($('#member-password'), async (values) => {
+    const { password } = await api(`/api/crm/team/${member.id}/password`, values);
+    const secret = password || values.password;
+    await closeDrawer();
+    showSecret(`Nova senha de ${member.name}`, secret, '', '');
+    render();
+  });
+  $('#member-password input').focus();
+}
+
 function bindForms() {
   const settings = $('#settings');
   if (settings) {
@@ -414,15 +426,11 @@ function bindForms() {
       toast('Prêmio salvo.');
       await load(true);
     });
-    onSubmit($('#attendant'), async (values) => {
-      await api('/api/crm/attendants', values);
-      toast('Nome adicionado.');
-      await load(true);
-    });
     onSubmit($('#team'), async (values) => {
       const { password } = await api('/api/crm/team', values);
-      showSecret(`Senha provisória de ${values.name}`, password, values.phone,
-        `Seu acesso à equipe CoMVida: ${location.origin}/equipe/entrar, e-mail ${values.email}, senha ${password}`);
+      const secret = password || values.password;
+      showSecret(`Acesso criado para ${values.name}`, secret, values.phone,
+        `Seu acesso à equipe CoMVida: ${location.origin}/equipe/entrar, e-mail ${values.email}, senha ${secret}`);
       await load(true);
     });
   }

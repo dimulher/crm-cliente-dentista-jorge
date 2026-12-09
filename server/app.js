@@ -282,9 +282,9 @@ export function createApp(db, { secureCookie = false } = {}) {
       const referrals = await all(
         `select r.id, r.name, r.phone, r.email, r.notes, r.stage_id as "stageId", r.indicator_id as "indicatorId",
                 u.name as "indicatorName", r.created_at as "createdAt", r.updated_at as "updatedAt",
-                r.attended_by as "attendedBy", a.name as "attendedByName", r.attended_at as "attendedAt"
+                r.attended_user as "attendedBy", a.name as "attendedByName", r.attended_at as "attendedAt"
          from referrals r join users u on u.id = r.indicator_id
-         left join attendants a on a.id = r.attended_by order by r.updated_at desc, r.id desc`,
+         left join users a on a.id = r.attended_user order by r.updated_at desc, r.id desc`,
       );
       // Duas consultas para todos (o banco fica longe; uma consulta por pessoa deixaria o CRM lento).
       const closedKinds = new Set((await stages()).filter((st) => st.kind === 'fechado').map((st) => st.id));
@@ -303,12 +303,15 @@ export function createApp(db, { secureCookie = false } = {}) {
       });
       const s = await settings();
       return {
-        me: { name: user.name, role: user.role },
+        me: { id: user.id, name: user.name, role: user.role },
         stages: await stages(),
         referrals,
         indicators,
         tiers: tierList,
-        attendants: await all('select id, name, active from attendants order by lower(name)'),
+        // Quem atende = a equipe (e a dona). `active` é falso para quem foi desativado.
+        attendants: await all(
+          "select id, name, (status = 'aprovado') as active from users where role in ('dono','equipe') order by lower(name)",
+        ),
         settings: { benefit: s.benefit, showPrizes: s.show_prizes === '1' },
         team:
           user.role === 'dono'
@@ -322,7 +325,7 @@ export function createApp(db, { secureCookie = false } = {}) {
         const { one } = readers(t);
         // Trava o cartão: dois toques ao mesmo tempo não embaralham o histórico.
         const current = await one(
-          `select r.id, r.stage_id, s.name, (select name from attendants where id = r.attended_by) as attendant
+          `select r.id, r.stage_id, s.name, (select name from users where id = r.attended_user) as attendant
            from referrals r join stages s on s.id = r.stage_id where r.id = $1 for update of r`,
           [Number(params.id) || 0],
         );
@@ -447,15 +450,17 @@ export function createApp(db, { secureCookie = false } = {}) {
       await db.tx(async (t) => {
         const { one } = readers(t);
         const current = await one(
-          `select r.id, (select name from attendants where id = r.attended_by) as attendant
+          `select r.id, (select name from users where id = r.attended_user) as attendant
            from referrals r where r.id = $1 for update of r`,
           [Number(params.id) || 0],
         );
         need(current, 'Indicação não encontrada.', 404);
-        const next = attendantId ? await one('select id, name from attendants where id = $1 and active', [attendantId]) : null;
-        need(!attendantId || next, 'Esse nome não está disponível para atendimento.', 404);
+        const next = attendantId
+          ? await one("select id, name from users where id = $1 and role in ('dono','equipe') and status = 'aprovado'", [attendantId])
+          : null;
+        need(!attendantId || next, 'Essa pessoa não está disponível para atendimento.', 404);
         if ((next?.name || null) === current.attendant) return;
-        await t.query('update referrals set attended_by = $1, attended_at = $2 where id = $3', [
+        await t.query('update referrals set attended_user = $1, attended_at = $2 where id = $3', [
           next?.id ?? null,
           next ? new Date() : null,
           current.id,
@@ -466,27 +471,6 @@ export function createApp(db, { secureCookie = false } = {}) {
           [current.id, current.attendant || 'Sem atendente', next?.name || 'Sem atendente', user.id, next?.name ?? null],
         );
       });
-      return { ok: true };
-    }],
-
-    ['POST', '/api/crm/attendants', OWNER, async ({ body }) => {
-      const name = text(body.name, 40);
-      need(name.length >= 2, 'Informe o nome de quem atende.');
-      need((await one('select count(*)::int as n from attendants')).n < 30, 'Limite de 30 nomes.');
-      await db.query('insert into attendants (name) values ($1)', [name]);
-      return { ok: true };
-    }],
-
-    ['POST', '/api/crm/attendants/:id', OWNER, async ({ params, body }) => {
-      const row = await one('select id from attendants where id = $1', [Number(params.id) || 0]);
-      need(row, 'Nome não encontrado.', 404);
-      if (typeof body.active === 'boolean') {
-        await db.query('update attendants set active = $1 where id = $2', [body.active, row.id]);
-      } else {
-        const name = text(body.name, 40);
-        need(name.length >= 2, 'Informe o nome.');
-        await db.query('update attendants set name = $1 where id = $2', [name, row.id]);
-      }
       return { ok: true };
     }],
 
@@ -519,13 +503,28 @@ export function createApp(db, { secureCookie = false } = {}) {
     ['POST', '/api/crm/team', OWNER, async ({ body }) => {
       const account = readNewAccount(body);
       need(!(await one('select 1 from users where email = $1', [account.email])), 'Este e-mail já está em uso.', 409);
-      const password = randomText(10);
+      const given = String(body.password || '');
+      need(!given || (given.length >= 8 && given.length <= 100), 'A senha precisa ter pelo menos 8 caracteres.');
+      const password = given || randomText(10);
       await db.query(
         `insert into users (role, name, phone, phone_digits, email, pass_hash, status)
          values ('equipe',$1,$2,$3,$4,$5,'aprovado')`,
         [account.name, account.phone, phoneDigits(account.phone), account.email, hashPassword(password)],
       );
-      return { password };
+      return given ? { ok: true } : { password }; // a senha só volta quando foi sorteada
+    }],
+
+    ['POST', '/api/crm/team/:id/password', OWNER, async ({ params, body }) => {
+      const member = await one("select id from users where id = $1 and role = 'equipe'", [Number(params.id) || 0]);
+      need(member, 'Pessoa da equipe não encontrada.', 404);
+      const given = String(body.password || '');
+      need(!given || (given.length >= 8 && given.length <= 100), 'A senha precisa ter pelo menos 8 caracteres.');
+      const password = given || randomText(10);
+      await db.tx(async (t) => {
+        await t.query('update users set pass_hash = $1 where id = $2', [hashPassword(password), member.id]);
+        await endSessions(member.id, t);
+      });
+      return given ? { ok: true } : { password };
     }],
 
     ['POST', '/api/crm/team/:id/status', OWNER, async ({ params, body }) => {
