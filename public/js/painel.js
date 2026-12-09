@@ -9,7 +9,7 @@ function waiting(data) {
   const refused = data.status === 'recusado';
   app.innerHTML = `
     <main class="auth"><div class="card glass">
-      <img class="logo" src="/img/logo.png" alt="CoMVida Odontologia">
+      <img class="logo" width="556" height="384" src="/img/logo.png" alt="CoMVida Odontologia">
       <h1>${refused ? 'Cadastro não aprovado' : 'Cadastro em análise'}</h1>
       <p class="sub">${refused
         ? 'Fale com a equipe da clínica para entender o motivo.'

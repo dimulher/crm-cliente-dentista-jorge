@@ -102,3 +102,5 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 }
 
 @keyframes sheet-up { from { opacity: 0; transform: translateY(32px); } }
+
+@media (max-width: 860px) { .linkbox input { font-size: 16px; } }

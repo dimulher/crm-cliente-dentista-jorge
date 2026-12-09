@@ -261,3 +261,74 @@ test('painel de atendimento: conta por pessoa, filtra pelo dia em que assumiu e 
   assert.match(cut.slice(cut.indexOf('<b>Ana</b>')), /<b>2<\/b><span>atendeu/);
   assert.match(cut.slice(cut.indexOf('<b>Bia</b>')), /<b>1<\/b><span>atendeu/);
 });
+
+test('pontuação: escada 20/50/100 por indicador, volta ao reabrir, baixa e totais batem entre telas', async () => {
+  const owner = client();
+  await owner('/api/login', { email: 'dona@teste.local', password: ownerPassword, area: 'equipe' });
+  const visitor = client();
+  const mk = async (name, email, phone) => {
+    const c = client();
+    const pw = randomText(10);
+    assert.equal((await c('/api/signup', { name, email, phone, password: pw, consent: true })).status, 200);
+    const crm0 = (await owner('/api/crm')).data;
+    const id = crm0.indicators.find((i) => i.email === email).id;
+    await owner(`/api/crm/indicators/${id}/status`, { status: 'aprovado' });
+    const code = (await owner('/api/crm')).data.indicators.find((i) => i.id === id).code;
+    return { c, id, code };
+  };
+  const ana = await mk('Ana Pontuacao', 'ana.pts@teste.local', '(21) 96000-0001');
+  const bia = await mk('Bia Pontuacao', 'bia.pts@teste.local', '(21) 96000-0002');
+
+  const send = async (who, n) => {
+    assert.equal((await visitor(`/api/ref/${who.code}`, { name: `Lead ${'ABCDEFGHIJ'[who.id % 10]} Numero ${'abcdef'[n]}`, phone: `(21) 9${String(who.id).padStart(2, '0')}00-00${n}0`, consent: true })).status, 200);
+  };
+  for (let n = 0; n < 4; n++) await send(ana, n);
+  await send(bia, 0);
+
+  let crm = (await owner('/api/crm')).data;
+  const stage = (kind) => crm.stages.find((s) => s.kind === kind).id;
+  const mine = (who) => crm.referrals.filter((r) => r.indicatorId === who.id);
+  const percentOf = async (who) => (await who.c('/api/painel')).data.reward;
+  const move = async (r, kind) => assert.equal((await owner(`/api/crm/referrals/${r.id}/stage`, { stageId: stage(kind) })).status, 200);
+
+  assert.equal(mine(ana).length, 4);
+  assert.equal((await percentOf(ana)).percent, 0);
+
+  const a = mine(ana);
+  await move(a[0], 'pagamento');
+  assert.equal((await percentOf(ana)).percent, 0, 'só aguardando pagamento: nada');
+  await move(a[0], 'fechado');
+  assert.equal((await percentOf(ana)).percent, 20);
+  await move(a[1], 'fechado');
+  assert.equal((await percentOf(ana)).percent, 50);
+  await move(a[2], 'perdido');
+  assert.equal((await percentOf(ana)).percent, 50, 'não fechou não conta');
+  await move(a[2], 'fechado');
+  assert.equal((await percentOf(ana)).percent, 100);
+  await move(a[3], 'fechado');
+  assert.equal((await percentOf(ana)).percent, 100, 'passa de 3 e continua em 100');
+  assert.equal((await percentOf(ana)).closed, 4);
+
+  // Bia é outra pessoa: nada vaza da Ana.
+  assert.equal((await percentOf(bia)).percent, 0);
+  await move(mine(bia)[0] || (crm = (await owner('/api/crm')).data, mine(bia)[0]), 'fechado');
+  assert.equal((await percentOf(bia)).percent, 20);
+
+  // Equipe e indicador enxergam o mesmo número.
+  crm = (await owner('/api/crm')).data;
+  const view = crm.indicators.find((i) => i.id === ana.id);
+  assert.equal(view.reward.percent, 100);
+  assert.equal(view.reward.closed, 4);
+  assert.equal(view.total, 4);
+
+  // Dar baixa de 100% e depois reabrir uma indicação: o total cai e o sistema avisa a inconsistência.
+  assert.equal((await owner(`/api/crm/indicators/${ana.id}/redeem`, {})).data.percent, 100);
+  assert.equal((await owner(`/api/crm/indicators/${ana.id}/redeem`, {})).status, 400, 'não dá baixa duas vezes');
+  await move(mine(ana)[3], 'andamento');
+  await move(mine(ana)[2], 'andamento');
+  const after = (await percentOf(ana));
+  assert.equal(after.closed, 2);
+  assert.equal(after.percent, 50);
+  assert.equal(after.available, 0);
+  assert.equal(after.inconsistent, true);
+});

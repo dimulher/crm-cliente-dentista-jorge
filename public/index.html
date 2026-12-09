@@ -3,22 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#f6f2ec">
+  <meta name="theme-color" content="#0b0938">
   <title>CoMVida Odontologia | Programa de indicação em Copacabana</title>
   <meta name="description" content="CoMVida Odontologia Especializada, em Copacabana. Indique quem você gosta e ganhe desconto na sua limpeza com Airflow.">
   <link rel="icon" href="/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Jost:wght@300;400;500;600&display=swap">
+  <script src="/js/flag.js"></script>
+  <link rel="preload" as="image" href="/img/hero.webp" media="(min-width: 901px)">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/site.css">
   <link rel="stylesheet" href="/css/mobile.css">
 </head>
-<body>
-  <header class="top">
+<body class="site">
+  <header class="top" id="top">
     <div class="wrap">
-      <a class="brand" href="/"><img src="/img/favicon.png" alt=""><span>COMVIDA</span></a>
-      <nav>
+      <a class="brand" href="/"><img src="/img/favicon.png" alt="" width="40" height="40"><span>COMVIDA</span></a>
+      <nav aria-label="Seções">
         <a href="#como-funciona">Como funciona</a>
         <a href="#beneficio">Seu benefício</a>
         <a href="#clinica">A clínica</a>
+        <a href="#duvidas">Dúvidas</a>
         <a href="#onde">Onde estamos</a>
       </nav>
       <a class="btn ghost small" href="/entrar">Entrar</a>
@@ -26,45 +32,53 @@
   </header>
 
   <main>
-    <div class="wrap hero">
-      <div>
-        <p class="place rise">CoMVida Odontologia Especializada, Copacabana</p>
-        <h1 class="rise d1">Quem cuida do sorriso aqui, <em>indica quem ama.</em></h1>
-        <p class="lead rise d2">Participe do programa de indicação: cada pessoa que você indica e fecha o tratamento aumenta o desconto na sua <span data-benefit>limpeza com Airflow</span>.</p>
-        <div class="actions rise d2">
-          <a class="btn" href="/cadastro">Quero indicar</a>
-          <a class="btn ghost" href="/entrar">Já tenho conta</a>
+    <section class="hero">
+      <picture class="hero-bg">
+        <source media="(min-width: 901px)" srcset="/img/hero.webp">
+        <img src="/img/hero-m.webp" alt="Recepção da CoMVida Odontologia, com a orla de Copacabana ao fundo" width="900" height="506" fetchpriority="high">
+      </picture>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="place rise">CoMVida Odontologia Especializada, Copacabana</p>
+          <h1 class="rise d1">Quem cuida do sorriso aqui, <em>indica quem ama.</em></h1>
+          <p class="lead rise d2">Cada pessoa que você indica e que fecha o tratamento aumenta o desconto na sua <span data-benefit>limpeza com Airflow</span>. Você acompanha tudo pela sua conta.</p>
+          <div class="actions rise d3">
+            <a class="btn big" href="/cadastro">Quero indicar</a>
+            <a class="btn ghost big" href="/entrar">Já tenho conta</a>
+          </div>
         </div>
-        <div class="facts">
-          <div><b>15+</b><span>anos de atuação</span></div>
-          <div><b>GBT</b><span>higienização com Airflow</span></div>
-          <div><b>1052</b><span>Av. N. S. de Copacabana</span></div>
-        </div>
-      </div>
-      <figure class="rise d1">
-        <img src="/img/equipe.webp" alt="Equipe da CoMVida Odontologia na recepção da clínica" width="994" height="1242">
-        <div class="glass-note" data-tiers-box hidden>
+        <aside class="glass-note rise d3" data-tiers-box hidden aria-label="Escada de desconto">
           <p>Desconto na sua <span data-benefit>limpeza com Airflow</span></p>
           <ul data-tiers-short></ul>
-        </div>
-      </figure>
-    </div>
+        </aside>
+      </div>
+    </section>
 
-    <section class="band white" id="como-funciona">
+    <section class="facts-strip" aria-label="A clínica em números">
       <div class="wrap">
-        <h2>Três passos, e você acompanha tudo pela sua conta.</h2>
+        <div class="fact reveal"><b data-count="15" data-suffix="+">15+</b><span>anos de atuação</span></div>
+        <div class="fact reveal"><b>GBT</b><span>higienização com Airflow</span></div>
+        <div class="fact reveal"><b>1052</b><span>Av. N. S. de Copacabana</span></div>
+        <div class="fact reveal"><b data-count="8">8</b><span>áreas de tratamento</span></div>
+      </div>
+    </section>
+
+    <section class="band" id="como-funciona">
+      <div class="wrap">
+        <p class="eyebrow reveal">Como funciona</p>
+        <h2 class="reveal">Três passos, e você acompanha tudo pela sua conta.</h2>
         <div class="steps">
-          <article>
+          <article class="reveal">
             <div class="n">1</div>
             <h3>Cadastre-se</h3>
             <p>Informe nome, telefone e e-mail. A equipe da clínica confere e libera o seu acesso.</p>
           </article>
-          <article>
+          <article class="reveal">
             <div class="n">2</div>
             <h3>Envie seu link</h3>
             <p>Seu link leva o seu nome. Quem abrir deixa o contato e a equipe sabe que foi você.</p>
           </article>
-          <article>
+          <article class="reveal">
             <div class="n">3</div>
             <h3>Acompanhe</h3>
             <p>Veja em que etapa está cada indicação. O desconto conta quando ela fecha o tratamento.</p>
@@ -75,12 +89,15 @@
 
     <section class="band dark" id="beneficio">
       <div class="wrap benefit">
-        <img src="/img/airflow.webp" alt="Equipamento Airflow Prophylaxis Master usado na clínica" width="1000" height="779" loading="lazy">
+        <div class="reveal">
+          <img src="/img/airflow.webp" alt="Equipamento Airflow Prophylaxis Master usado na clínica" width="1000" height="779" loading="lazy">
+        </div>
         <div>
-          <h2>Uma nova experiência de higienização.</h2>
-          <p class="lead">O Airflow remove manchas e placa com jato de água morna, ar e pó fino. É o benefício de quem indica.</p>
+          <p class="eyebrow reveal">Seu benefício</p>
+          <h2 class="reveal">Uma nova experiência de higienização.</h2>
+          <p class="lead reveal">O Airflow remove manchas e placa com jato de água morna, ar e pó fino. É o benefício de quem indica.</p>
           <ul class="ladder" data-ladder></ul>
-          <p class="fine">Conta apenas a indicação que fecha o tratamento. Condições sujeitas à confirmação da clínica.</p>
+          <p class="fine reveal">Conta apenas a indicação que fecha o tratamento. Condições sujeitas à confirmação da clínica.</p>
         </div>
       </div>
     </section>
@@ -88,33 +105,62 @@
     <section class="band" id="clinica">
       <div class="wrap">
         <div class="clinic">
-          <div>
+          <div class="reveal">
             <img src="/img/michelly.webp" alt="Dra. Michelly Velasco" width="900" height="1152" loading="lazy">
           </div>
           <div>
-            <h2>Nossa missão é cuidar do seu sorriso.</h2>
-            <blockquote>A humanização no cuidado odontológico não se limita à técnica: está ligada ao modo como nos relacionamos com nossos pacientes.</blockquote>
-            <p class="who">CoMVida Odontologia, com a Dra. Michelly Velasco</p>
+            <p class="eyebrow reveal">A clínica</p>
+            <h2 class="reveal">Nossa missão é cuidar do seu sorriso.</h2>
+            <blockquote class="reveal">A humanização no cuidado odontológico não se limita à técnica: está ligada ao modo como nos relacionamos com nossos pacientes.</blockquote>
+            <p class="who reveal">CoMVida Odontologia, com a Dra. Michelly Velasco</p>
             <ul class="treatments">
-              <li>Clareamento dental</li>
-              <li>Estética facial e dental</li>
-              <li>Alinhadores invisíveis e ortodontia</li>
-              <li>Tratamento de canal</li>
-              <li>Periodontia</li>
-              <li>Odontopediatria</li>
-              <li>Check-up preventivo com câmera intraoral</li>
-              <li>Laserterapia e bruxismo</li>
+              <li class="reveal">Clareamento dental</li>
+              <li class="reveal">Estética facial e dental</li>
+              <li class="reveal">Alinhadores invisíveis e ortodontia</li>
+              <li class="reveal">Tratamento de canal</li>
+              <li class="reveal">Periodontia</li>
+              <li class="reveal">Odontopediatria</li>
+              <li class="reveal">Check-up preventivo com câmera intraoral</li>
+              <li class="reveal">Laserterapia e bruxismo</li>
             </ul>
           </div>
         </div>
-        <div class="wide"><img src="/img/consultorio.webp" alt="Atendimento no consultório da CoMVida" width="1280" height="866" loading="lazy"></div>
+        <div class="wide reveal"><img src="/img/consultorio.webp" alt="Atendimento no consultório da CoMVida" width="1280" height="866" loading="lazy"></div>
       </div>
     </section>
 
-    <section class="band white" id="onde">
+    <section class="band white" id="duvidas">
+      <div class="wrap faq">
+        <div>
+          <p class="eyebrow reveal">Dúvidas</p>
+          <h2 class="reveal">O que as pessoas perguntam antes de indicar.</h2>
+        </div>
+        <div class="qa reveal">
+          <details><summary>Quando o desconto passa a valer?</summary><p>Quando a pessoa que você indicou fecha o tratamento. Indicação em conversa ou aguardando pagamento ainda não conta.</p></details>
+          <details><summary>Eu consigo ver quem eu indiquei?</summary><p>Sim. No seu painel você vê o primeiro nome de cada pessoa e em que etapa ela está. Dados de contato e anotações da equipe ficam só com a clínica.</p></details>
+          <details><summary>Posso indicar mais de uma pessoa?</summary><p>Pode indicar quantas quiser. Quanto mais indicações fecharem, maior o desconto, até o topo da escada.</p></details>
+          <details><summary>Preciso pagar para participar?</summary><p>Não. O cadastro é gratuito e passa pela conferência da equipe da clínica antes de liberar o seu link.</p></details>
+          <details><summary>E os meus dados?</summary><p>Usamos apenas para o programa de indicação. Leia a <a href="/privacidade">política de privacidade</a> e os <a href="/termos">termos do programa</a>.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2 class="reveal">Indique hoje e acompanhe cada passo.</h2>
+        <div class="actions reveal">
+          <a class="btn gold big" href="/cadastro">Quero indicar</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="onde">
       <div class="wrap where">
-        <h2>Em Copacabana, para receber você e quem você indicar.</h2>
-        <dl>
+        <div>
+          <p class="eyebrow reveal">Onde estamos</p>
+          <h2 class="reveal">Em Copacabana, para receber você e quem você indicar.</h2>
+        </div>
+        <dl class="reveal">
           <div><dt>Endereço</dt><dd>Av. Nossa Senhora de Copacabana, 1052, sala 701<br>Copacabana, Rio de Janeiro</dd></div>
           <div><dt>Telefone</dt><dd><a href="tel:+552135465318">(21) 3546-5318</a></dd></div>
           <div><dt>WhatsApp</dt><dd><a href="https://wa.me/5521978181881" rel="noopener" target="_blank">(21) 97818-1881</a></dd></div>

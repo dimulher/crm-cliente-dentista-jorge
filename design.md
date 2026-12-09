@@ -16,7 +16,7 @@
 | Texto | `#191730` |
 
 ## Tipografia
-- Títulos: Cormorant Garamond 500 (serifa fina).
+- Títulos: Fraunces 500 na página de vendas (Cormorant Garamond nas telas internas).
 - Corpo e interface: Jost 300 a 600.
 
 ## Layout
@@ -26,6 +26,6 @@
 - Raio: 6px em botões e campos; 18 a 20px só nos painéis de vidro.
 
 ## Regras
-- Só foto real da clínica. Nada de imagem gerada por IA.
+- Fotos reais da clínica nas seções de equipe e consultório. Exceção autorizada pelo Dede em 09/12: imagem de fundo do hero gerada no Google Flow (Nano Banana 3), sem pessoas e sem texto.
 - Ícones Lucide de traço fino. Sem emoji.
 - Sem travessão no texto, sem degradê roxo ou rosa, sem botão pílula, sem depoimento inventado.
