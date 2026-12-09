@@ -2,7 +2,10 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "redirects": [{ "source": "/indicado/entrar", "destination": "/entrar", "permanent": false }],
-  "rewrites": [{ "source": "/i/:code([a-z0-9-]+)", "destination": "/indicado" }],
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/i/:code([a-z0-9-]+)", "destination": "/indicado" }
+  ],
   "headers": [
     {
       "source": "/((?!api/).*)",

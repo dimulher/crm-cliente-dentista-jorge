@@ -1,4 +1,4 @@
-// Entrada da Vercel: todas as rotas /api/* passam por aqui e usam o mesmo programa do computador.
+// Entrada da Vercel: todas as rotas /api/* (qualquer profundidade, via rewrite no vercel.json) passam por aqui e usam o mesmo programa do computador.
 import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 
